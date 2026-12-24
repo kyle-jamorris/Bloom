@@ -572,7 +572,7 @@ function main(){
   <div class="sheet" id="s-p" role="dialog" aria-modal="true" aria-labelledby="s-p-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-p-t">New provider</h2><button class="link" data-close>Close</button></div><div class="chips" id="rchips"></div><label class="fl" for="pr">Role</label><select id="pr"></select><label class="fl" for="pn">Name</label><input type="text" id="pn" placeholder="e.g. Dr. Rivera"><label class="fl" for="pph">Phone (optional)</label><input type="tel" id="pph" placeholder="(555) 555-5555"><label class="fl" for="pc">Clinic (optional)</label><select id="pc"></select><div class="arow"><button class="btn" id="padd">Add provider</button></div></div></div>
   <div class="sheet" id="s-c" role="dialog" aria-modal="true" aria-labelledby="s-c-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-c-t">New clinic</h2><button class="link" data-close>Close</button></div><label class="fl" for="cn">Clinic name</label><input type="text" id="cn" placeholder="e.g. Valley Women’s Health"><label class="fl" for="ca">Address</label><input type="text" id="ca" placeholder="Street, city, state"><div class="arow"><button class="btn" id="cadd">Add clinic</button></div></div></div>
   ${rest?`<footer>${REST.footer}</footer>`:`<div class="card" id="kcard"><div class="row"><div><h2>Kick counter</h2><p class="soft small">Count until you feel 10 movements. If it takes over 2 hours, or movement slows or changes, call your provider right away.</p></div>
-  <button class="kick" id="kick" aria-label="Count a kick">🦶</button></div><p class="big" id="kc" style="font-size:26px;margin-top:8px"></p><p class="soft small" id="kn" style="margin-top:6px"></p><button class="link" id="kreset">Start over</button></div>
+  <button class="kick" id="kick" aria-label="Count a kick">🦶</button></div><p class="big" id="kc" style="font-size:26px;margin-top:8px"></p><p class="soft small" id="kn" role="status" style="margin-top:6px"></p><div style="margin-top:12px"><button class="btn sm" id="kstart">Start</button><button class="link" id="kreset">Start over</button></div></div>
   <footer>Sizes are averages and every baby grows differently. Bloom doesn’t replace your midwife or doctor, so call them with any worry.</footer>`}</div><nav class="tabs" aria-label="Main"><button data-t="a" aria-label="Appointments"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span>Appointments</span></button><button class="home on" data-t="j" aria-label="Journey" aria-current="page"><i class="ic" id="ticon"></i><span>Journey</span></button><button data-t="m" aria-label="More"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg><span>More</span></button></nav>`;
   if(!rest){$('#dueline').textContent='Due '+dueTxt;$('#srcline').textContent=store.get('bloom-src')||'';$('#chg').onclick=()=>{setup('',true)}}
   if(!rest)(()=>{const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-7*w));return x},fd2=w=>sh(w).toLocaleDateString(undefined,{month:'short',day:'numeric'}),stg=$('#stage');
@@ -625,15 +625,28 @@ function main(){
   $('#qopen').onclick=()=>openSh('s-q');$('#qgo').onclick=()=>{setRest(!rest,Math.max(Date.now(),(+store.get(PK+'-restu')||0)+1));view=null;main();window.scrollTo(0,0)};
 
   if(!rest){if(wk<24)$('#kcard').style.display='none';
-  let ks=0,ke=0,kn=0,iv=null;
-  const mm=t=>{const s=Math.floor(t/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-  const kr=()=>{const el=(ke||Date.now())-ks;
-    if(!ks){$('#kc').textContent='Tap at your first movement';$('#kn').textContent=''}
-    else if(kn>=10){$('#kc').textContent='10 movements in '+mm(el);$('#kn').textContent=el>72e5?'That took over 2 hours. Call your provider right away.':'Done. Every baby has a pattern, so call your provider if it changes.'}
-    else{$('#kc').textContent=kn+' of 10 · '+mm(el);$('#kn').textContent=el>72e5?'Over 2 hours with fewer than 10 movements. Call your provider right away.':''}};
-  
-  $('#kick').onclick=()=>{if(kn>=10)return;if(!ks){ks=Date.now();iv=setInterval(kr,1000)}kn++;if(kn>=10){ke=Date.now();clearInterval(iv)}kr()};
-  $('#kreset').onclick=()=>{clearInterval(iv);ks=ke=kn=0;kr()};kr();}
+  // The two hours start when she taps Start (or at the first movement, if she taps the foot first), so feeling nothing at all still gets the message.
+  // The start, count and finish are saved, and the time always comes from the clock, so locking the phone or closing the page loses nothing.
+  const KK='bloom-kickcount',ZERO={s:0,n:0,e:0},WARN='Call your provider right away.';let k={...ZERO};
+  try{const o=JSON.parse(store.get(KK)||'{}');for(const x in k)k[x]=+o[x]||0}catch(e){}
+  // An unfinished count stays until she taps Start over. A finished one clears the next day, and any count clears if the app was paused after it began.
+  if(k.e&&iso(new Date(k.e))!==iso(today())||k.s<(+store.get('bloom-restu')||0))k={...ZERO};
+  const mm=t=>{const s=Math.floor(t/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},put=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+  const at=t=>{const d=new Date(t);return(iso(d)===iso(today())?'':d.toLocaleDateString(undefined,{weekday:'short'})+' ')+'at '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+  const kr=()=>{if(!$('#kc')||wk<24)return;
+    const el=Math.max(0,(k.e||Date.now())-k.s),over=!!k.s&&el>=72e5;
+    put($('#kc'),!k.s?'Ready when you are':k.n>=10?'10 movements in '+mm(el):k.n+' of 10 · '+mm(el));
+    const msg=!k.s?'Tap Start, then tap the foot each time you feel a movement.':k.n>=10?(over?'That took over 2 hours. '+WARN:'Done. Every baby has a pattern, so call your provider if it changes.'):over?'Over 2 hours with fewer than 10 movements. '+WARN:'Your two hours end '+at(k.s+72e5)+'. Bloom can’t alert you while your phone is locked, so check back then.';
+    put($('#kn'),msg);$('#kn').classList.toggle('soft',!over);$('#kstart').style.display=k.s?'none':'';$('#kreset').style.display=k.s?'':'none';
+    // The counter sits at the bottom of More, so the message also shows at the top of every tab.
+    let b=$('#kalert');if(!over){if(b)b.remove();return}
+    if(!b){b=document.createElement('div');b.id='kalert';b.className='nudge';b.setAttribute('role','alert');b.innerHTML='<b>Kick counter</b><span style="color:var(--ink)"></span><button class="ab2" id="kopen">Open the kick counter</button>';app.prepend(b);$('#kopen').onclick=()=>{go('m');const c=$('#kcard');if(c.scrollIntoView)c.scrollIntoView({block:'center'})}}
+    put(b.querySelector('span'),'Started '+at(k.s)+'. '+msg)};
+  const kset=n=>{k=n;store.set(KK,JSON.stringify(k));kgo()},kgo=()=>{clearInterval(window.__bloomKick);if(k.s&&!k.e)window.__bloomKick=setInterval(kr,1000);kr()};
+  $('#kstart').onclick=()=>kset({s:Date.now(),n:0,e:0});
+  $('#kick').onclick=()=>{if(k.n>=10)return;const t=Date.now(),n=k.n+1;kset({s:k.s||t,n,e:n>=10?t:0})};
+  $('#kreset').onclick=()=>kset({...ZERO});kgo();
+}
   const KT='bloom-team',ROLES=['Reproductive endocrinologist (REI)','OB/GYN','Midwife','Nurse practitioner (NP)','Doula','Pediatrician','Lactation consultant','Other'],COL=['#8FD3BC','#FFB8CB','#CDB8F0','#FFDB8E','#9CCBF2','#F6B38E'];
   let T={p:[],c:[]};try{T=JSON.parse(store.get(KT)||'')||T}catch(e){}
   T.p=T.p||[];T.c=T.c||[];

@@ -28,9 +28,10 @@ const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-
     {const t=$('#mom');if(t)t.textContent=sealed?'Coming soon.':e[2]}
     {const s=$('#safe'),n=s&&!sealed&&SAFE[view]||[];if(s){const k=sealed?[]:STILL.filter(x=>x[0]<view&&x[1]>=view),el=(t,x)=>Object.assign(document.createElement(t),x),was=!!$('#safet details[open]');s.hidden=!n.length&&!k.length;$('#safet').replaceChildren(...n.map(t=>el('p',{textContent:t})));if(k.length){const d=el('details',{open:was}),u=el('ul');d.append(el('summary',{textContent:'When to call'}),u);u.append(...k.map(x=>el('li',{textContent:x[2]})));$('#safet').append(d)}}}
     $('#refl').textContent=sealed?'':RF[view-2];
-    {const p=cur?partOf(g):'',f=$('#fresh'),n=p==='g'&&XP.find(i=>i.week===view),rw=$('.rw'),el=(t,x)=>Object.assign(document.createElement(t),x);f.replaceChildren();
-      if(n){const c=el('div',{className:'card fresh'}),b=el('button',{className:'ab2 cal',textContent:'Look closer'});b.onclick=()=>openLook(view,cw,n.id);c.append(el('small',{textContent:'Growing this week'}),el('h2',{textContent:n.title}),el('p',{textContent:n.what}),b);f.append(c)}
-      if(p==='q'){const c=el('div',{className:'card fresh'});c.append(el('small',{textContent:'A quiet word for today'}),el('p',{className:'refl',textContent:RF[view-2]}));f.append(c)}
+    {const p=cur?partOf(g):'',f=$('#fresh'),n=p==='g'&&leadOf(view),fp=$('#fp'),rw=$('.rw'),el=(t,x)=>Object.assign(document.createElement(t),x);f.replaceChildren();
+      if(n){const c=el('div',{className:'card fresh'}),b=el('button',{className:'ab2 cal',textContent:'Look closer'});fp.onclick=b.onclick=()=>openLook(view,cw,n.id);fp.textContent='New: '+n.title+' ›';c.append(el('small',{textContent:'Growing this week'}),el('h2',{textContent:n.title}),el('p',{textContent:n.what}),b);f.append(c)}
+      if(p==='q'){const c=el('div',{className:'card fresh'});c.append(el('small',{textContent:'A quiet word for today'}),el('p',{className:'refl',textContent:RF[view-2]}));f.append(c);fp.textContent='A quiet word for today ›';fp.onclick=()=>f.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+      fp.hidden=!f.firstChild;
       (rw.parentElement.children.length===1?rw.parentElement:rw).style.display=sealed||p==='q'?'none':''}
     $('#jf').style.width=((cw-2)/38*100)+'%';$('#vm').style.left=((view-2)/38*100)+'%';
     document.querySelectorAll('#dots i').forEach(d=>d.classList.toggle('on',+d.dataset.w<=cw));

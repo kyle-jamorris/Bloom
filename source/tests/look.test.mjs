@@ -62,11 +62,11 @@ test('no two squares that touch are the same color',()=>{
 });
 test('the week is spread out on the page: something growing from day four, the quiet word from day six, and nothing is ever locked',()=>{
   for(const[role,pk]of[['mom','bloom'],['dad','bloomdad']])for(let d=0;d<7;d++){
-    const p=open(role,{pk,offDays:280-(24*7+d)}),f=p.q('#fresh'),t=f.textContent,now=XP.find(i=>i.week===24),word=p.q('#refl').textContent;
-    if(d<3)assert.equal(t,'');else if(d<5){assert.match(t,/Growing this week/);assert.ok(t.includes(now.title)&&t.includes(now.what));p.q('#fresh button').click();assert.equal(p.q('#look .xp-body h3').textContent,now.title);p.q('#look [data-back]').click();assert.ok(p.q('#look .xp-labs button'));p.q('#lookx').click()}
+    const p=open(role,{pk,offDays:280-(24*7+d)}),f=p.q('#fresh'),t=f.textContent,now=XP.find(i=>i.week===24&&i.lead),fp=p.q('#fp'),word=p.q('#refl').textContent;
+    assert.equal(fp.hidden,d<3);if(d<3)assert.equal(t,'');else if(d<5){assert.match(t,/Growing this week/);assert.ok(t.includes(now.title)&&t.includes(now.what));p.q('#fresh button').click();assert.equal(p.q('#look .xp-body h3').textContent,now.title);p.q('#look [data-back]').click();assert.ok(p.q('#look .xp-labs button'));p.q('#lookx').click();assert.ok(fp.textContent.includes(now.title));fp.click();assert.equal(p.q('#look .xp-body h3').textContent,now.title);p.q('#lookx').click()}
     else{assert.match(t,/A quiet word for today/);assert.ok(word&&t.includes(word))}
     assert.equal(p.q('.rw').style.display,d>4?'none':'','the quiet word shows once, day '+d);
-    p.q('#prev').click();assert.equal(p.q('#fresh').textContent,'','only on this week');assert.equal(p.q('.rw').style.display,'');p.q('#nxt').click();p.q('#nxt').click();assert.equal(p.q('#fresh').textContent,'');assert.deepEqual(p.errs,[]);
+    p.q('#prev').click();assert.equal(p.q('#fresh').textContent,'','only on this week');assert.ok(fp.hidden);assert.equal(p.q('.rw').style.display,'');p.q('#nxt').click();p.q('#nxt').click();assert.equal(p.q('#fresh').textContent,'');assert.deepEqual(p.errs,[]);
   }
   assert.equal(open('mom',{pk:'bloom',offDays:-8}).q('#fresh').textContent,'');
 });

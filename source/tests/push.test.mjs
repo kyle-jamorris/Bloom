@@ -123,7 +123,7 @@ test('the week is spread out: the new week, something growing on day four, a qui
   const XP=JSON.parse(fs.readFileSync(path.join(root,'src/data/explore.json'),'utf8')),env={BLOOM:new KV()},{hid,ek}=await household(env,base(dueFor('2026-12-02',20))),P=[];
   for(const[role,prefs]of[['mom',{w:1,a:1,g:1,q:1}],['dad',{w:0,a:1,g:0,q:1}],['mom',{w:1,a:1}]]){const s=await fakeSubscription();P.push(s);env.TEST_NOW=String(+new Date('2026-12-01T12:00:00-07:00'));await call(env,'PUT','/n/'+hid,{sub:s,role,tz:'America/Phoenix',prefs,cw:19},ek)}
   const seen=[[],[],[]],c=pushCatcher();try{for(let h=0;h<24*14;h++){const t=new Date(+new Date('2026-12-01T12:05:00-07:00')+h*36e5),n=c.sent.length;await runAt(env,t);for(const x of c.sent.slice(n)){const i=P.findIndex(s=>s.endpoint===x.url),m=P[i].decrypt(x.body);seen[i].push(new Date(+t-7*36e5).toISOString().slice(5,13)+' '+m.title);assert.doesNotMatch(JSON.stringify(m),/\b(boy|girl|he|she|his|her)\b/i)}}}finally{c.restore()}
-  const g=w=>XP.find(i=>i.week===w).title;
+  const g=w=>(XP.find(i=>i.week===w&&i.lead)||XP.find(i=>i.week===w)).title;
   assert.deepEqual(seen[0],['12-02T09 Week 20 just unlocked 🌸','12-05T09 New this week: '+g(20),'12-07T09 A quiet word for you','12-09T09 Week 21 just unlocked 🌸','12-12T09 New this week: '+g(21),'12-14T09 A quiet word for you']);
   assert.deepEqual(seen[1],['12-07T09 A quiet word for you','12-14T09 A quiet word for you']);assert.deepEqual(seen[2],['12-02T09 Week 20 just unlocked 🌸','12-09T09 Week 21 just unlocked 🌸']);
 });

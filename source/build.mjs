@@ -25,7 +25,7 @@ for(const name of ['mom','dad']){
   const journey=rd('shared/journey.js');
   const js=sub(rd('template/parent.js'),{HERO:hero,JOURNEY:journey,KICK_HTML:rd(`roles/${name}.kick.html`),KICK_JS:rd(`roles/${name}.kick.js`),SETUP_EMOJI:r.setupEmoji,SETUP_INTRO:r.setupIntro,CONGRATS:r.congrats,GREETING:r.greeting,PRACTICAL_TITLE:r.practicalTitle,APPT_PLACEHOLDER:r.apptPlaceholder,PK:r.pk,ROLE:r.dir});
   const head=sub(rd('template/parent.head.html'),{APPLE_TITLE:r.appleTitle,TITLE:r.title,T_bg:th.bg});
-  const html=head+'<style>\n'+theme(rd('template/style.css'),th)+rd('shared/reveal.css')+'</style></head><body><main id="app"></main>\n<script src="../config.js"></script>\n<script>\n'+dataJs({tips:r.tips,messages:r.messages})+rd('shared/lib.js')+rd('shared/reveal.js')+js+'</script></body></html>\n';
+  const html=head+'<style>\n'+theme(rd('template/style.css'),th)+rd('shared/reveal.css')+'</style></head><body><main id="app"></main>\n<script src="../config.js"></script>\n<script>\n'+dataJs({tips:r.tips,messages:r.messages})+rd('shared/lib.js')+rd('shared/push.js')+rd('shared/reveal.js')+js+'</script></body></html>\n';
   write(`${r.dir}/index.html`,html);
   write(`${r.dir}/manifest.json`,J({name:r.manifestName,short_name:r.manifestName,start_url:'./',scope:'./',display:'standalone',background_color:th.bg,theme_color:th.rose,icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]}));
   for(const f of fs.readdirSync(SRC(`assets/${r.dir}`)))copy(`assets/${r.dir}/${f}`,`${r.dir}/${f}`);
@@ -36,8 +36,12 @@ for(const name of ['mom','dad']){
  const banks=`const RFG=${J(byWeek('messages/grandparent.txt','grandparent'))},RFF=${J(byWeek('messages/friends.txt','friends'))};`;
  const js=sub(rd('template/family.js'),{HERO_JSON:J(hero),FAMILY_BANKS:banks,JOURNEY:journey,PK:r.pk});
  const head=sub(rd('template/family.head.html'),{T_bg:th.bg});
- write('family/index.html',head+'<style>\n'+theme(rd('template/style.css'),th)+rd('template/family.extra.css')+rd('shared/reveal.css')+'</style></head><body><main id="app"></main>\n<script>\n\n'+dataJs({tips:null,messages:null})+rd('shared/lib.js')+rd('shared/reveal.js')+js+'</script></body></html>\n');
+ write('family/index.html',head+'<style>\n'+theme(rd('template/style.css'),th)+rd('template/family.extra.css')+rd('shared/reveal.css')+'</style></head><body><main id="app"></main>\n<script>\n\n'+dataJs({tips:null,messages:null})+rd('shared/lib.js')+rd('shared/push.js')+rd('shared/reveal.js')+js+'</script></body></html>\n');
  for(const f of fs.readdirSync(SRC('assets/family')))copy(`assets/family/${f}`,`family/${f}`);
+ // iPhones only allow notifications on a Home Screen page with a manifest. It has no start_url on purpose: the link carries the person's key (?t=),
+ // and without a start_url the phone uses the address of the page that was added. Adding one would open every icon without its key.
+ write('family/manifest.json',J({name:r.title,short_name:r.title,scope:'./',display:'standalone',background_color:th.bg,theme_color:th.bg,icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png'}]}));
+ copy('shared/sw.js','family/sw.js');
 }
 copy('assets/index.html','index.html');copy('assets/config.js','config.js');
 // ---- sync + notification Worker: fill the week-by-week wording from the same data the app uses ----

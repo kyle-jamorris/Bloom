@@ -725,8 +725,12 @@ function main(){
   function shareCode(){const code='BLOOM1.'+hh.hid+'.'+hh.ek;if(navigator.share)navigator.share({text:code}).catch(()=>{});else{copyTxt(code);setSt('Pairing code copied.')}}
   async function stopSync(){
     if(!confirm('Turn off sharing and delete the shared copy from the server? Your data stays on this phone, and family links stop working.'))return;
-    try{await fetch(API+'/h/'+hh.hid,{method:'DELETE',headers:{'x-ek':hh.ek}})}catch(e){}
-    hh=null;INV=[];GM=null;store.set(PK+'-hh','');store.set(PK+'-inv','[]');rS();rI();rG();setSt('Sharing is off.');
+    // Only this phone's key can delete the shared copy, so keep it until the server says the copy is gone.
+    // A code this server never accepted (a typo when pairing) has nothing to delete, so that phone can simply leave.
+    let ok=false,bad=false;setSt('Deleting the shared copy…');
+    try{const r=await fetch(API+'/h/'+hh.hid,{method:'DELETE',headers:{'x-ek':hh.ek}});ok=r.ok||r.status===404;if(r.status===403)ok=bad=(await r.json()).error==='key'}catch(e){console.error('Bloom sync',e)}
+    if(!ok){setSt('That didn’t work, so sharing is still on and the shared copy is still on the server. Try again when you’re online.');return}
+    hh=null;INV=[];GM=null;store.set(PK+'-hh','');store.set(PK+'-inv','[]');rS();rI();rG();setSt(bad?'Sharing is off on this phone. Its code didn’t match a shared copy, so there was nothing to delete.':'Sharing is off.');
   }
   $('#jadd').onclick=()=>{const m=$('#jc').value.trim().match(/^BLOOM1\.([\w-]+)\.([\w-]+)$/);if(!m){$('#jerr').textContent='That code doesn’t look right.';return}hh={hid:m[1],ek:m[2]};store.set(PK+'-hh',JSON.stringify(hh));store.set(PK+'-metau',0);closeSh('s-j');rS();sync()};
   const FR=['Grandparent','Aunt or uncle','Friend','Other family'],fam=()=>location.origin+location.pathname.replace(/\/(mom|dad)\/(index\.html)?$/,'/family/');

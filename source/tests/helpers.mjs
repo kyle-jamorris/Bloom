@@ -44,3 +44,18 @@ export function pushCatcher(status=201){
   globalThis.fetch=async(url,init)=>{sent.push({url:String(url),headers:init.headers,body:new Uint8Array(init.body)});return new Response(null,{status:typeof status==='function'?status(String(url)):status})};
   return{sent,restore(){globalThis.fetch=real}};
 }
+import assert from 'node:assert/strict';
+// Simulates an iPhone: installed to the Home Screen or not, with a fake push system backed by a real key pair.
+export function phone({installed=true,permission='default',grant=true}={}){
+  const st={sub:null,reg:null,fake:null,prompts:0,permission};
+  st.pre=async w=>{};
+  st.setup=w=>{
+    Object.defineProperty(w.navigator,'userAgent',{configurable:true,value:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'});
+    if(installed)Object.defineProperty(w.navigator,'standalone',{value:true});
+    const N={permission:st.permission,requestPermission:async()=>{st.prompts++;N.permission=st.permission=grant?'granted':'denied';return N.permission}};w.Notification=N;w.PushManager=function(){};
+    const mkSub=f=>({endpoint:f.endpoint,toJSON:()=>({endpoint:f.endpoint,expirationTime:null,keys:f.keys}),unsubscribe:async()=>{st.sub=null;return true}});
+    st.reg={pushManager:{subscribe:async o=>{if(N.permission!=='granted'){const p=await N.requestPermission();if(p!=='granted')throw Object.assign(new Error('denied'),{name:'NotAllowedError'})}assert.equal(o.userVisibleOnly,true);assert.equal(o.applicationServerKey.length,65);if(!st.sub)st.sub=mkSub(st.fake);return st.sub},getSubscription:async()=>st.sub}};
+    Object.defineProperty(w.navigator,'serviceWorker',{value:{register:async path=>{assert.equal(path,'sw.js');return st.reg},ready:Promise.resolve(st.reg)}});
+  };
+  return st;
+}

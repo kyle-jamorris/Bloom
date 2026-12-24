@@ -4,6 +4,7 @@ function openReveal(opt,done){
   const g=revealGame(box.firstChild,Object.assign({},opt,{onClose(){g.stop();box.remove();document.body.style.overflow='';if(done)done()}}));
 }
 const DAY=864e5,$=s=>document.querySelector(s),app=$('#app');
+const timed=(p,ms)=>Promise.race([p,new Promise((ok,no)=>setTimeout(()=>no(new Error('no answer yet')),ms))]);
 const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');

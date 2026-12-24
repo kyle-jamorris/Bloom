@@ -2,6 +2,7 @@
 // Bloom household sync + notifications: one Cloudflare Worker and one KV namespace bound as BLOOM.
 // Optional variable ALLOWED_ORIGIN, e.g. https://kyle-jamorris.github.io
 // For notifications, add a Cron Trigger that runs every hour:  0 * * * *
+// For weekly totals, add a secret called COUNTS_KEY (see "Weekly totals" below). Without it nothing is counted.
 // The Worker creates its own notification keys on first use and keeps them in KV (key "cfg:vapid").
 const enc=new TextEncoder(),MAX=64000;
 const b64u=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -129,9 +130,42 @@ async function gameState(K,hid){
   return{set:1,by:g.by,sent:g.sent||0,done:me?me.done:0,guess:me?me.guess:'',sex:me?g.sex:undefined,guests,tally:me?tally(p):undefined};
 }
 
+// ---------- Weekly totals: how many, never who ----------
+// Off unless the secret COUNTS_KEY is set. counts:<week> holds four numbers and nothing else.
+// seen:h:<household> and seen:v:<link> only mean "already counted this week". Cloudflare erases them when the week ends, so no history builds up.
+// They sit beside the household's record, not inside it, because saving that record on every visit could undo what the other parent
+// just saved: KV can be up to a minute behind, and it refuses two saves to one key in the same second.
+const isoWeek=ms=>{const d=new Date(ms),thu=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+3-(d.getUTCDay()+6)%7),y=new Date(thu).getUTCFullYear();
+  return{id:y+'-W'+String(Math.floor((thu-Date.UTC(y,0,1))/6048e5)+1).padStart(2,'0'),mon:thu-3*864e5}};
+async function firstThisWeek(env,who){
+  const w=isoWeek(nowMs(env)),key='seen:'+who;if(await env.BLOOM.get(key)===w.id)return false;
+  await env.BLOOM.put(key,w.id,{expiration:Math.floor(w.mon/1000)+7*86400+3600});return true;
+}
+async function addUp(env,add){
+  const key='counts:'+isoWeek(nowMs(env)).id;
+  for(let tries=0;tries<2;tries++)try{
+    const t={active:0,new:0,made:0,opened:0,...(await env.BLOOM.get(key,'json'))};for(const k in add)t[k]+=add[k];
+    await env.BLOOM.put(key,JSON.stringify(t));return;
+  }catch(e){if(!tries)await new Promise(r=>setTimeout(r,1100))}
+}
+// Runs after the answer has gone out. If it fails, a count is missed and nobody notices.
+const later=(ctx,p)=>{p=p.catch(()=>{});if(ctx&&ctx.waitUntil)ctx.waitUntil(p)};
+const count=(env,ctx,fn)=>{if(env.COUNTS_KEY)later(ctx,fn())};
+const forget=(K,who)=>Promise.all(who.map(async x=>K.delete('seen:'+x)));
+const openLinks=d=>live(d).length;
+async function readTotals(env){
+  const K=env.BLOOM,mon=isoWeek(nowMs(env)).mon,weeks=[];
+  for(let i=0;i<12;i++){const w=isoWeek(mon-i*6048e5),t=await K.get('counts:'+w.id,'json');
+    if(t||!i)weeks.push({weekStarting:new Date(w.mon).toISOString().slice(0,10),householdsActive:t?t.active:0,newHouseholds:t?t.new:0,familyLinksCreated:t?t.made:0,familyLinksOpened:t?t.opened:0})}
+  // Worked out only here. It reads each household once, which is fine up to about 900 of them.
+  let links=0,homes=0,cursor;
+  try{do{const l=await K.list({prefix:'h:',cursor});for(const k of l.keys){const rec=await K.get(k.name,'json'),n=rec?openLinks(rec.data):0;links+=n;homes+=+!!n}cursor=l.list_complete?undefined:l.cursor}while(cursor)}catch(e){links=homes=null}
+  return{rightNow:{activeFamilyLinks:links,householdsWithAFamilyLink:homes},weeks};
+}
+
 export default{
 async scheduled(ev,env,ctx){ctx.waitUntil(runNotify(env))},
-async fetch(req,env){
+async fetch(req,env,ctx){
   const url=new URL(req.url),p=url.pathname.split('/').filter(Boolean),o=req.headers.get('Origin')||'';
   const al=(env.ALLOWED_ORIGIN||'*').split(',').map(s=>s.trim());
   const cors={'Access-Control-Allow-Origin':al.includes('*')?'*':(al.includes(o)?o:al[0]),'Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'content-type,x-ek','Vary':'Origin'};
@@ -142,20 +176,22 @@ async fetch(req,env){
     if(p[0]==='h'&&!p[1]&&req.method==='POST'){
       const b=await body(),data=clean(b.data),hid=rnd(9),ek=rnd(16);
       for(const[t,id]of live(data)){if(await K.get('v:'+t))return J({error:'token'},409);await K.put('v:'+t,JSON.stringify({hid,iid:id}))}
-      await K.put('h:'+hid,JSON.stringify({ekh:await sha(ek),data,rev:1}));return J({hid,ek,rev:1});
+      await K.put('h:'+hid,JSON.stringify({ekh:await sha(ek),data,rev:1}));
+      count(env,ctx,async()=>{await firstThisWeek(env,'h:'+hid);await addUp(env,{active:1,new:1,made:live(data).length})});return J({hid,ek,rev:1});
     }
     if(p[0]==='h'&&p[1]){
       const hid=p[1],rec=await K.get('h:'+hid,'json');
       if(!rec)return J({error:'none'},404);
       if(await sha(req.headers.get('x-ek')||'')!==rec.ekh)return J({error:'key'},403);
-      if(req.method==='GET')return J({data:rec.data,rev:rec.rev});
+      if(req.method==='GET'){count(env,ctx,async()=>{if(await firstThisWeek(env,'h:'+hid))await addUp(env,{active:1})});return J({data:rec.data,rev:rec.rev})}
       if(req.method==='PUT'){
-        const data=clean((await body()).data),old=new Map(live(rec.data)),nw=new Map(live(data));
-        for(const[t,id]of nw)if(!old.has(t)){const ex=await K.get('v:'+t,'json');if(ex&&ex.hid!==hid)return J({error:'token'},409);await K.put('v:'+t,JSON.stringify({hid,iid:id}))}
-        for(const t of old.keys())if(!nw.has(t))await K.delete('v:'+t);
-        await K.put('h:'+hid,JSON.stringify({ekh:rec.ekh,data,rev:rec.rev+1}));return J({rev:rec.rev+1});
+        const data=clean((await body()).data),old=new Map(live(rec.data)),nw=new Map(live(data));let made=0;
+        for(const[t,id]of nw)if(!old.has(t)){const ex=await K.get('v:'+t,'json');if(ex&&ex.hid!==hid)return J({error:'token'},409);await K.put('v:'+t,JSON.stringify({hid,iid:id}));if(!ex)made++}
+        const gone=[...old.keys()].filter(t=>!nw.has(t));for(const t of gone)await K.delete('v:'+t);
+        await K.put('h:'+hid,JSON.stringify({ekh:rec.ekh,data,rev:rec.rev+1}));
+        count(env,ctx,async()=>{if(made)await addUp(env,{made});await forget(K,gone.map(t=>'v:'+t))});return J({rev:rec.rev+1});
       }
-      if(req.method==='DELETE'){for(const t of new Map(live(rec.data)).keys())await K.delete('v:'+t);await K.delete('h:'+hid);await K.delete('n:'+hid);await clearGame(K,hid);return J({ok:1})}
+      if(req.method==='DELETE'){const toks=live(rec.data).map(x=>x[0]);for(const t of toks)await K.delete('v:'+t);await K.delete('h:'+hid);await K.delete('n:'+hid);await clearGame(K,hid);later(ctx,forget(K,['h:'+hid].concat(toks.map(t=>'v:'+t))));return J({ok:1})}
     }
     if(p[0]==='g'&&p[1]){
       const hid=p[1],rec=await K.get('h:'+hid,'json');
@@ -231,6 +267,7 @@ async fetch(req,env){
       const ix=await K.get('v:'+p[1],'json');if(!ix)return J({error:'none'},404);
       const rec=await K.get('h:'+ix.hid,'json');if(!rec)return J({error:'none'},404);
       const inv=rec.data.inv.find(i=>i&&i.id===ix.iid&&!i.del&&i.tok===p[1]);if(!inv)return J({error:'none'},404);
+      if(req.method==='GET')count(env,ctx,async()=>{if(await firstThisWeek(env,'v:'+p[1]))await addUp(env,{opened:1})});
       const sh=inv.sh||{},d=rec.data,out={name:str(inv.name,60),role:str(inv.role,30),due:d.meta.due,sh:{a:+!!sh.a,t:+!!sh.t,c:+!!sh.c}};
       const g=await K.get('g:'+ix.hid,'json'),sent=g&&g.guests&&g.guests[ix.iid];
       if(req.method==='POST'){
@@ -244,6 +281,8 @@ async fetch(req,env){
       if(sh.c)out.clinics=d.C.filter(x=>x&&!x.del).map(x=>({id:x.id,name:str(x.name,80),addr:str(x.addr,160)}));
       return J(out);
     }
+    if(p[0]==='counts'&&!p[1]&&req.method==='GET'&&env.COUNTS_KEY&&await sha(url.searchParams.get('key')||'')===await sha(env.COUNTS_KEY))
+      return new Response(JSON.stringify(await readTotals(env),null,2),{headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','referrer-policy':'no-referrer'}});
     return J({error:'not found'},404);
   }catch(e){return J({error:typeof e==='number'?'bad request':'server'},typeof e==='number'?e:500)}
 }};

@@ -81,6 +81,12 @@ build.mjs                 Builds everything
 - Set it up in dad's app under More > Boy or girl? Mom's app shows nothing until it's sent to her.
 - Never put the real answer in this repo.
 
+## Weekly totals (optional)
+
+- Off until the Worker has a secret called `COUNTS_KEY`. Then `https://<your Worker address>/counts?key=<the secret>` shows, week by week: households active, new households, family links created and family links opened, plus how many family links are active right now and how many households have one.
+- Totals only. There are no names, no IP addresses, no cookies, and nothing that says which family did what. `counts:<week>` holds four numbers. `seen:…` marks mean "already counted this week" and erase themselves when the week ends.
+- Weeks start on Monday, by UTC. Treat the numbers as close, not exact: two phones counted in the same second can throw a total off by one.
+
 ## Important: don't rename these
 
 Saved data on phones is keyed by names such as `bloom-due`, `bloomdad-appts`, `bloomfam-tok` (set by `pk` in `src/roles/*.json`). Renaming them makes every phone forget its data. The server's data format (the `h/` and `v/` addresses and the household record) is also shared with phones already in use.

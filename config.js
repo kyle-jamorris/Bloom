@@ -1,2 +1,2 @@
-// Paste your Cloudflare Worker address between the quotes, e.g. https://bloom-sync.yourname.workers.dev
+// Paste your Cloudflare Worker address between the quotes.
 window.BLOOM_API='https://bloom-worker.kylemorris.workers.dev';

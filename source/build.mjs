@@ -12,7 +12,7 @@ const byWeek=(file,name)=>weeks(file,name,2).map(x=>x[1]);
 // The words before a fruit's name ("a", "an", or the last part of its line in produce.txt), shared by the pages and the notifications.
 const leadJs=()=>`const LEADS=${J(Object.fromEntries(rows('data/produce.txt').filter(r=>r[4]).map(r=>[r[1],r[4]])))},lead=n=>LEADS[n]||(/^[aeiou]/i.test(n)?'an':'a');\n`;
 function dataJs({tips,messages}){
-  const weekly=rows('data/weekly.txt'),col={mom:2,dad:3}[tips];
+  const weekly=weeks('data/weekly.txt','weekly.txt',4),col={mom:2,dad:3}[tips];
   const D=weekly.map(r=>[+r[0],r[1]].concat(col?[r[col]]:[]));
   const MS=rows('data/milestones.txt').map(r=>[+r[0],r[1],r[2]]),PR=weeks('data/produce.txt','produce.txt',4).map(r=>[+r[0],r[1],+r[2],+r[3]]);
   const ic=JSON.parse(rd('data/icons.json'));

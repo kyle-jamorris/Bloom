@@ -34,7 +34,7 @@ const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-
     $('#pill').textContent=t;
   }
   function burst(){if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('#conf'),k=['#FFDB8E','#FFB8CB','#8FD3BC','#FFFFFF','#CDB8F0'];for(let i=0;i<44;i++){const s=document.createElement('span');if(i%3===0){s.textContent='✦';s.style.color=k[i%5]}else s.style.background=k[i%5];s.style.left=Math.random()*100+'%';s.style.animationDuration=(2.4+Math.random()*2)+'s';s.style.animationDelay=Math.random()*.7+'s';c.appendChild(s);setTimeout(()=>s.remove(),5600)}}
-  const CE=MS.concat([[14,'Welcome to trimester 2!','Many moms feel a burst of energy from here.'],[28,'Welcome to trimester 3!','The home stretch begins.'],[37,'Full term!','Baby is considered full term. Any day now.']]).sort((a,b)=>a[0]-b[0]);
+  const CE=MS.concat([[14,'Welcome to trimester 2!','Many moms feel a burst of energy from here.'],[28,'Welcome to trimester 3!','The home stretch begins.'],[39,'Full term!','Baby is full term and ready for the world.']]).sort((a,b)=>a[0]-b[0]);
   const lc=CE.filter(c=>c[0]<=cw).pop(),seen=store.get('@@PK@@-seen');
   function celebrate(c){$('#celeb').innerHTML='<div class="cel"><b>'+(MS.includes(c)?'Milestone reached: ':'')+c[1]+'</b><span>'+c[2]+'</span><button class="link" id="cx">Dismiss</button></div>';$('#cx').onclick=()=>{$('#celeb').innerHTML=''};burst()}
   if(seen===null)store.set('@@PK@@-seen',lc?lc[0]:0);else if(lc&&lc[0]>+seen){store.set('@@PK@@-seen',lc[0]);celebrate(lc)}

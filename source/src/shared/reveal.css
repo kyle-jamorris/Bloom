@@ -1,0 +1,41 @@
+/* Knit the secret: styles for the reveal game. Everything is scoped under .rv */
+.rv{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#3B326F,#6C5AA8 55%,#B79BDB);color:#fff;font:16px/1.5 ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.rv canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.rv h1,.rv h2{font-family:ui-serif,Georgia,serif;font-weight:800;margin:0;text-wrap:balance}
+.rv p{margin:0;text-wrap:pretty}
+.rv button{font:800 17px ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;border:0;-webkit-tap-highlight-color:transparent}
+.rv button:focus-visible{outline:3px solid #FFDB8E;outline-offset:3px}
+.rv .in{position:absolute;left:0;right:0;top:0;padding:26px 24px 0;text-align:center;max-width:460px;margin:0 auto}
+.rv .in h1{font-size:clamp(30px,8.6vw,38px);line-height:1.08}
+.rv .in p{margin-top:12px;font-size:17px}
+.rv .pick{position:absolute;left:0;right:0;bottom:0;padding:0 20px calc(20px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto;text-align:center}
+.rv .pick h2{color:#3A2B4F;font-size:21px;margin-bottom:12px}
+.rv .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rv .two button{min-height:62px;border-radius:20px;color:#3A2B4F;font-size:20px;box-shadow:0 5px 0 rgba(58,43,79,.22)}
+.rv .two button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(58,43,79,.22)}
+.rv .g{background:#FFB3C9}.rv .b{background:#9CCBF2}
+.rv .txt{background:none;color:#5B4A7A;text-decoration:underline;min-height:44px;margin-top:6px;font-size:16px;font-weight:700}
+.rv .hud{position:absolute;left:0;right:0;top:0;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:480px;margin:0 auto;pointer-events:none}
+.rv .hud span{min-width:62px;border-radius:99px;padding:6px 14px;text-align:center;color:#3A2B4F;font:800 22px/1.2 ui-serif,Georgia,serif;font-variant-numeric:tabular-nums}
+.rv .hud b{font-size:17px;text-align:center;line-height:1.25}
+.rv .hold{position:absolute;left:0;right:0;top:0;padding:22px 24px 0;text-align:center;pointer-events:none}
+.rv .hold h2{font-size:clamp(26px,7.4vw,32px);line-height:1.12}
+.rv .hold p{margin:8px auto 0;font-size:17px;max-width:250px}
+.rv .hb{position:absolute;border-radius:50%;background:none;color:#4A3513;transform:translate(-50%,-50%);touch-action:none;font-size:18px;line-height:1.15}
+.rv .end{position:absolute;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));text-align:center;color:#3A2B4F}
+.rv .end h2{font-size:clamp(28px,8vw,36px);line-height:1.08}
+.rv .end p{margin-top:6px}
+.rv .end .q{font-family:ui-serif,Georgia,serif;font-style:italic;color:#5B4A7A}
+.rv .end .again{margin-top:10px;min-height:46px;padding:0 24px;border-radius:99px;background:#3A2B4F;color:#fff}
+.rv .hud.q .g{background:#FFDB8E}.rv .hud.q .b{background:#E4DAF2}
+.rv .won{position:absolute;left:0;right:0;top:132px;text-align:center}.rv .again{min-height:52px;padding:0 28px;border-radius:99px;background:#FFDB8E;color:#3A2B4F;font-size:18px}.rv .end .again{background:#3A2B4F;color:#fff}.rv .go{background:#3A2B4F;color:#fff;min-height:58px;width:100%;font-size:19px}.rv .tip{color:#5B4A7A;font-weight:700;margin-top:10px}
+.rv .snd{position:absolute;left:14px;top:66px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.72);color:#3A2B4F;display:grid;place-items:center;z-index:3}
+.rv .cls{position:absolute;right:14px;top:66px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.72);color:#3A2B4F;display:grid;place-items:center;z-index:3}
+.rv .cls svg,.rv .snd svg{width:22px;height:22px}
+.rv .fade{animation:rvf .6s both}
+@keyframes rvf{from{opacity:0;transform:translateY(10px)}}
+.rv .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){.rv .fade{animation:none}}
+#rvbox{position:fixed;inset:0;z-index:200;background:#3B326F;padding-top:env(safe-area-inset-top,0px)}#rvbox>div{position:relative;height:100%}
+.gift{background:linear-gradient(#4A3F86,#8B74BF);color:#fff;border-radius:22px;padding:16px;margin-bottom:14px;text-align:center}.gift h2{color:#fff}.gift .btn{margin-top:12px;background:#FFDB8E;color:#3A2B4F}
+.gpick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.gpick button{min-height:60px;border-radius:18px;border:3px solid transparent;font:800 18px ui-rounded,system-ui,sans-serif;color:#3A2B4F;cursor:pointer}.gpick .g{background:#FFB3C9}.gpick .b{background:#9CCBF2}.gpick button[aria-pressed=true]{border-color:var(--ink)}

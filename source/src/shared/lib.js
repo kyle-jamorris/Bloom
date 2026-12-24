@@ -1,3 +1,8 @@
+// Opens the reveal game over the whole screen. Closing it calls done().
+function openReveal(opt,done){
+  const box=document.createElement('div');box.id='rvbox';box.innerHTML='<div></div>';document.body.appendChild(box);document.body.style.overflow='hidden';
+  const g=revealGame(box.firstChild,Object.assign({},opt,{onClose(){g.stop();box.remove();document.body.style.overflow='';if(done)done()}}));
+}
 const DAY=864e5,$=s=>document.querySelector(s),app=$('#app');
 const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};

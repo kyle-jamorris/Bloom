@@ -4,10 +4,29 @@ test('look closer: opens from the baby, explains this week, and never shows a la
   for(const w of [2,5,9,12,20,28,40]){
     const p=at(w);p.q('#baby').click();assert.ok(p.q('#look'),'week '+w);
     const seen=()=>p.qa('#look [data-i]').map(b=>XP.find(i=>i.id===b.dataset.i).week);
-    assert.ok(seen().length>0&&seen().every(x=>x<=w));p.q('#look [data-m="all"]').click();
+    assert.ok(seen().length>0&&seen().every(x=>x<=w));
     for(let k=0;k<p.qa('#look [data-sys]').length;k++){p.qa('#look [data-sys]')[k].click();assert.ok(seen().every(x=>x<=w),'week '+w)}
     p.q('#lookx').click();assert.ok(!p.q('#look'));assert.deepEqual(p.errs,[]);
   }
+});
+test('look closer: everything new is named on the picture and listed below, and tapping either one opens its page and comes back',()=>{
+  for(const w of [4,8,16,24,36,40]){
+    const p=at(w);p.q('#baby').click();const ids=s=>p.qa('#look '+s).map(b=>b.dataset.i).sort(),on=ids('.xp-labs [data-i]');
+    assert.ok(on.length,'week '+w);assert.deepEqual(on,ids('.xp-body>.xp-row'),'week '+w);
+    for(const place of['.xp-labs','.xp-body>'])for(const id of on){
+      p.q(`#look ${place}${place.endsWith('>')?'':' '}[data-i="${id}"]`).click();const i=XP.find(x=>x.id===id),t=p.q('#look .xp-body').textContent;
+      assert.equal(p.q('#look .xp-body h3').textContent,i.title);for(const x of[i.what,i.how,i.why,'How it works','Why it matters'])assert.ok(t.includes(x),id);
+      assert.equal(p.q('#look a').href,i.source);assert.equal(p.qa('#look .xp-labs button').length,0);
+      assert.equal(p.q('#look [data-back]').textContent,'‹ Back to week '+w);p.q('#look [data-back]').click();assert.deepEqual(ids('.xp-labs [data-i]'),on);
+    }
+    assert.deepEqual(p.errs,[]);
+  }
+});
+test('look closer: “Next” walks through everything new and returns to the start; an earlier item says when it began',()=>{
+  const p=at(24);p.q('#baby').click();const n=p.qa('#look .xp-labs button').length,seen=[];p.q('#look .xp-row').click();
+  for(let k=0;k<n;k++){seen.push(p.q('#look h3').textContent);if(p.q('#look .xp-next'))p.q('#look .xp-next').click()}
+  assert.equal(new Set(seen).size,n);assert.equal(p.q('#look h3').textContent,seen[0]);p.q('#look [data-back]').click();
+  p.q('#look [data-sys]').click();p.q('#look .xp-sys .xp-row').click();assert.match(p.q('#look .xp-meta').textContent,/since week \d+/);assert.deepEqual(p.errs,[]);
 });
 test('look closer: a sealed week can’t be opened',()=>{const p=at(10);p.q('#nxt').click();assert.ok(p.q('#baby').disabled);p.q('#baby').click();assert.ok(!p.q('#look'))});
 test('look closer: every item is complete, links to a real https source, and never mentions the baby’s sex',()=>{

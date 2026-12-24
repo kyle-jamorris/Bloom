@@ -11,7 +11,7 @@ const arr=(a,n)=>Array.isArray(a)?a.slice(0,n):[];
 const str=(s,n)=>typeof s==='string'?s.slice(0,n):'';
 function clean(d){
   d=d&&typeof d==='object'?d:{};const m=d.meta||{};
-  return{meta:{due:/^\d{4}-\d{2}-\d{2}$/.test(m.due)?m.due:'',src:str(m.src,120),u:+m.u||0},A:arr(d.A,300),P:arr(d.P,60),C:arr(d.C,60),inv:arr(d.inv,40)};
+  return{meta:{due:/^\d{4}-\d{2}-\d{2}$/.test(m.due)?m.due:'',src:str(m.src,120),u:+m.u||0},A:arr(d.A,300),P:arr(d.P,60),C:arr(d.C,60),inv:arr(d.inv,150)};
 }
 const live=d=>d.inv.filter(i=>i&&!i.del&&typeof i.tok==='string'&&i.tok.length>=16).map(i=>[i.tok,i.id]);
 
@@ -111,6 +111,24 @@ async function notifyHousehold(env,hid){
   if(dirty)await saveSubs(K,hid,keep);
 }
 
+// ---------- Boy or girl: the reveal game ----------
+// g:<household> holds the answer and who it has been sent to. gp:<household>:<person> holds one person's guess and finish time.
+// The answer leaves the server only for someone the game was sent to, at the moment they knit the last row.
+const SEX=s=>s==='girl'||s==='boy'?s:'',GUESS=s=>SEX(s)||'';
+async function plays(K,hid){
+  const out={};let cursor;
+  do{const l=await K.list({prefix:'gp:'+hid+':',cursor});for(const k of l.keys){const v=await K.get(k.name,'json');if(v)out[k.name.slice(hid.length+4)]=v}cursor=l.list_complete?undefined:l.cursor}while(cursor);
+  return out;
+}
+async function clearGame(K,hid){for(const id of Object.keys(await plays(K,hid)))await K.delete('gp:'+hid+':'+id);await K.delete('g:'+hid)}
+const tally=p=>Object.values(p).reduce((t,v)=>{if(v.guess)t[v.guess]++;return t},{girl:0,boy:0});
+async function gameState(K,hid){
+  const g=await K.get('g:'+hid,'json');if(!g)return{set:0};
+  const p=await plays(K,hid),me=p.partner,guests={};
+  for(const[id,at]of Object.entries(g.guests||{}))guests[id]={sent:at,done:p[id]?p[id].done:0,guess:p[id]?p[id].guess:''};
+  return{set:1,by:g.by,sent:g.sent||0,done:me?me.done:0,guess:me?me.guess:'',sex:me?g.sex:undefined,guests,tally:me?tally(p):undefined};
+}
+
 export default{
 async scheduled(ev,env,ctx){ctx.waitUntil(runNotify(env))},
 async fetch(req,env){
@@ -137,7 +155,48 @@ async fetch(req,env){
         for(const t of old.keys())if(!nw.has(t))await K.delete('v:'+t);
         await K.put('h:'+hid,JSON.stringify({ekh:rec.ekh,data,rev:rec.rev+1}));return J({rev:rec.rev+1});
       }
-      if(req.method==='DELETE'){for(const t of new Map(live(rec.data)).keys())await K.delete('v:'+t);await K.delete('h:'+hid);await K.delete('n:'+hid);return J({ok:1})}
+      if(req.method==='DELETE'){for(const t of new Map(live(rec.data)).keys())await K.delete('v:'+t);await K.delete('h:'+hid);await K.delete('n:'+hid);await clearGame(K,hid);return J({ok:1})}
+    }
+    if(p[0]==='g'&&p[1]){
+      const hid=p[1],rec=await K.get('h:'+hid,'json');
+      if(!rec)return J({error:'none'},404);
+      if(await sha(req.headers.get('x-ek')||'')!==rec.ekh)return J({error:'key'},403);
+      if(req.method==='GET'&&!p[2])return J(await gameState(K,hid));
+      const b=req.method==='DELETE'?{}:await body(),role=b.role==='dad'?'dad':'mom',g=await K.get('g:'+hid,'json');
+      if(req.method==='PUT'&&!p[2]){
+        if(!SEX(b.sex))return J({error:'pick boy or girl'},400);
+        if(g&&g.by!==role&&!(await K.get('gp:'+hid+':partner','json')))return J({error:'taken'},409);
+        await clearGame(K,hid);await K.put('g:'+hid,JSON.stringify({sex:b.sex,by:role,sent:0,guests:{}}));return J(await gameState(K,hid));
+      }
+      if(!g)return J({error:'none'},404);
+      if(req.method==='DELETE'){await clearGame(K,hid);return J({ok:1})}
+      const played=await K.get('gp:'+hid+':partner','json');
+      if(req.method==='POST'&&p[2]==='send'){
+        let push=0;
+        if(b.who==='partner'){
+          if(b.known){await K.put('gp:'+hid+':partner',JSON.stringify({done:nowMs(env),guess:''}));g.sent=g.sent||nowMs(env)}
+          else{
+            g.sent=nowMs(env);
+            const subs=((await K.get('n:'+hid,'json'))||{subs:[]}).subs.filter(s=>s.role!==g.by);
+            for(const s of subs){try{const st=await sendPush(env,s,{title:'You have a surprise 🎁',body:'Open Bloom. Somebody made you a little game.',tag:'reveal'});if(st>=200&&st<300)push++}catch(e){}}
+          }
+        }else{
+          if(!played)return J({error:'partner first'},409);
+          const ok=new Set(live(rec.data).map(x=>String(x[1])));g.guests=g.guests||{};
+          for(const id of arr(b.ids,150).map(String))if(ok.has(id)&&!g.guests[id])g.guests[id]=nowMs(env);
+        }
+        await K.put('g:'+hid,JSON.stringify(g));return J({...(await gameState(K,hid)),push});
+      }
+      if(req.method==='POST'&&p[2]==='unsend'){
+        if(b.who==='partner'){if(!played)g.sent=0}
+        else for(const id of arr(b.ids,150).map(String))if(!(await K.get('gp:'+hid+':'+id,'json')))delete(g.guests||{})[id];
+        await K.put('g:'+hid,JSON.stringify(g));return J(await gameState(K,hid));
+      }
+      if(req.method==='POST'&&p[2]==='answer'){
+        if(role!==g.by&&!g.sent)return J({error:'not yet'},403);
+        if(role!==g.by&&!played)await K.put('gp:'+hid+':partner',JSON.stringify({done:nowMs(env),guess:GUESS(b.guess)}));
+        return J({sex:g.sex});
+      }
     }
     if(p[0]==='k'&&!p[1]&&req.method==='GET')return J({key:(await vapidKeys(env)).pub});
     if(p[0]==='n'&&p[1]){
@@ -168,11 +227,18 @@ async fetch(req,env){
         return J({results,sent:results.filter(s=>s>=200&&s<300).length});
       }
     }
-    if(p[0]==='v'&&p[1]&&req.method==='GET'){
+    if(p[0]==='v'&&p[1]&&(req.method==='GET'&&!p[2]||req.method==='POST'&&p[2]==='answer')){
       const ix=await K.get('v:'+p[1],'json');if(!ix)return J({error:'none'},404);
       const rec=await K.get('h:'+ix.hid,'json');if(!rec)return J({error:'none'},404);
       const inv=rec.data.inv.find(i=>i&&i.id===ix.iid&&!i.del&&i.tok===p[1]);if(!inv)return J({error:'none'},404);
       const sh=inv.sh||{},d=rec.data,out={name:str(inv.name,60),role:str(inv.role,30),due:d.meta.due,sh:{a:+!!sh.a,t:+!!sh.t,c:+!!sh.c}};
+      const g=await K.get('g:'+ix.hid,'json'),sent=g&&g.guests&&g.guests[ix.iid];
+      if(req.method==='POST'){
+        if(!sent)return J({error:'not yet'},403);
+        const key='gp:'+ix.hid+':'+ix.iid,b=await body();if(!(await K.get(key)))await K.put(key,JSON.stringify({done:nowMs(env),guess:GUESS(b.guess)}));
+        return J({sex:g.sex,tally:tally(await plays(K,ix.hid))});
+      }
+      if(sent){const me=await K.get('gp:'+ix.hid+':'+ix.iid,'json');out.g=me?{done:1,guess:me.guess,sex:g.sex}:{done:0}}
       if(sh.a)out.appts=d.A.filter(a=>a&&!a.del).map(a=>({id:a.id,n:str(a.n,60),d:str(a.d,10),t:str(a.t,5),p:sh.t?a.p:'',c:sh.c?a.c:''}));
       if(sh.t)out.team=d.P.filter(x=>x&&!x.del).map(x=>({id:x.id,role:str(x.role,40),name:str(x.name,60),c:sh.c?x.c:''}));
       if(sh.c)out.clinics=d.C.filter(x=>x&&!x.del).map(x=>({id:x.id,name:str(x.name,80),addr:str(x.addr,160)}));

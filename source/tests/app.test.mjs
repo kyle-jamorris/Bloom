@@ -14,7 +14,7 @@ test('kick counter is hidden until week 24 for both mom and dad',()=>{
   for(const [mk,pk] of [[mom,'bloom'],[dad,'bloomdad']]){assert.equal(mk({pk,offDays:151}).q('#kcard').style.display,'none',pk+' early');assert.equal(mk({pk,offDays:70}).q('#kcard').style.display,'',pk+' late')}
 });
 test('mom and dad each get their own tip and quiet word',()=>{
-  const m=mom(),d=dad();assert.match(m.q('#refl').textContent,/Scans? season|Scan season/);assert.match(d.q('#refl').textContent,/scan shows/);assert.notEqual(m.q('#mom').textContent,d.q('#mom').textContent);
+  const m=mom(),d=dad();assert.match(m.q('#refl').textContent,/Scan season/);assert.match(d.q('#refl').textContent,/Go to the scan/);assert.notEqual(m.q('#mom').textContent,d.q('#mom').textContent);
   assert.match(m.q('h1.gr').textContent,/mama/);assert.match(d.q('h1.gr').textContent,/dad/);assert.match(m.q('.card.mom h2').textContent,/For you, mama/);assert.match(d.q('.card.mom h2').textContent,/How you can help/);
 });
 test('appointments: add, expand, edit, delete, with calendar and maps buttons',()=>{

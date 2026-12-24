@@ -13,9 +13,9 @@ const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-
     $('#baby').innerHTML=baby(view);$('#baby').classList.toggle('sealed',sealed);
     $('#wk').textContent='Week '+view;
     $('#sub').textContent=sealed?'Unlocks around '+fd2(view):(cur?wk+' weeks, '+dd+(dd===1?' day':' days')+' · ':'')+'Trimester '+tri;
-    $('#size').innerHTML=sealed?'A little surprise is waiting…':'About '+(/^[aeiou]/i.test(r[1])?'an ':'a ')+'<b>'+r[1]+'</b>';
+    $('#size').innerHTML=sealed?'A little surprise is waiting…':'About '+lead(r[1])+' <b>'+r[1]+'</b>';
     $('#meas').textContent=sealed?'Week '+view+' begins around '+fd2(view):(r[2]<0.1?'Microscopic':cm(r[2])+' ('+inch(r[2])+')')+' · '+wt(r[3]);
-    $('#fn').textContent=sealed||r[2]<0.1?'':view<20?'Length measured head to rump':'Length measured head to heel';
+    $('#fn').textContent=sealed||r[2]<0.1?'':view<20?'Length measured head to rump':view===20?'Now measured head to heel, so the number jumps':'Length measured head to heel';
     $('#dev').textContent=sealed?'This week’s story stays sealed until it begins. Check back then.':e[1];
     {const t=$('#mom');if(t)t.textContent=sealed?'Coming soon.':e[2]}
     $('#refl').textContent=sealed?'':RF[view-2];$('.rw').style.display=sealed?'none':'';

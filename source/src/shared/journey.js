@@ -10,7 +10,7 @@ const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-
   $('#allb').onclick=()=>openBlanket(cw,w=>{view=w;upd()});
   $('#baby').onclick=()=>{if(view<=cw)openLook(view)};
   function upd(){
-    const r=R(view),e=pick(view),cur=view===cw,sealed=view>cw,tri=view<14?1:view<28?2:3;
+    const r=R(view),e=pick(view),cur=view===cw&&left>-14,sealed=view>cw,tri=view<14?1:view<28?2:3;
     const px=Math.round(44+44*Math.cbrt(Math.max(r[3],.3)/3400)),pr=$('#prod'),row=Math.floor((view-2)/5),col=(view-2)%5;
     pr.classList.toggle('sealed',sealed);
     pr.innerHTML=yball(-36,72,16,'#CDB8F0','#A48BD0')+(sealed?yball(-6,62,30,'#FFF6E6','#E9D7BC')+'<text x="-6" y="74" text-anchor="middle" font-size="34" font-weight="800" fill="#5B4F9C" font-family="ui-serif,Georgia,serif">?</text>':`<svg x="${-6-px/2}" y="${88-px}" width="${px}" height="${px}" viewBox="${VB[view]}">${P[view]}</svg>`)+yball(26,74,13,'#8FD3BC','#62B79B');
@@ -34,10 +34,10 @@ const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-
     $('#md').textContent=m1?m1[2]:'Sealed until around '+fd2(MS[0][0]);
     $('#mn').textContent=m2?(m2[0]>cw?'Next: a surprise around '+fd2(m2[0]):'Next: '+m2[1]+', around '+fd2(m2[0])):'';
     $('#prev').disabled=view<=2;$('#nxt').disabled=view>=40;
-    $('#now').style.visibility=cur?'hidden':'visible';
+    $('#now').style.visibility=cur||left<=-14?'hidden':'visible';
     let t;
     if(cur){t=left>0?(left===1?'1 day to go':left+' days to go'):left===0?'Due today! 🎉':Math.abs(left)+' days past due. Any moment now 💛';}
-    else t=view<cw?'A look back':'A peek ahead';
+    else t=view<=cw?'A look back':'A peek ahead';
     $('#pill').textContent=t;
   }
   function openBlanket(cw,go){
@@ -51,6 +51,6 @@ const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-
   const CE=MS.concat([[14,'Welcome to trimester 2!','Many moms feel a burst of energy from here.'],[28,'Welcome to trimester 3!','The home stretch begins.'],[37,'Full term!','Baby is considered full term. Any day now.']]).sort((a,b)=>a[0]-b[0]);
   const lc=CE.filter(c=>c[0]<=cw).pop(),seen=store.get('@@PK@@-seen');
   function celebrate(c){$('#celeb').innerHTML='<div class="cel"><b>'+(MS.includes(c)?'Milestone reached: ':'')+c[1]+'</b><span>'+c[2]+'</span><button class="link" id="cx">Dismiss</button></div>';$('#cx').onclick=()=>{$('#celeb').innerHTML=''};burst()}
-  if(seen===null)store.set('@@PK@@-seen',lc?lc[0]:0);else if(lc&&lc[0]>+seen){store.set('@@PK@@-seen',lc[0]);celebrate(lc)}
+  if(!seen)store.set('@@PK@@-seen',lc?lc[0]:0);else if(lc&&lc[0]>+seen){store.set('@@PK@@-seen',lc[0]);celebrate(lc)}
 
   

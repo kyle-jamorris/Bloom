@@ -55,6 +55,7 @@ function explore(el,o){
   draw();
   return{week(n){w=n;before=false;sel=null;mode='new';draw()}};
 }
+const closeLook=()=>{document.querySelectorAll('#look,#bk').forEach(x=>x.remove());document.body.style.overflow=''};
 /* the full-screen version the app opens */
 function openLook(w){
   const box=document.createElement('div');box.className='look';box.id='look';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Look closer at week '+w);

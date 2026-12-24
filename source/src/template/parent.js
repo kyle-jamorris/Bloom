@@ -89,7 +89,7 @@ function main(){
   if(scene)(()=>{$('#hi').textContent='@@GREETING@@';
   @@JOURNEY@@upd();if(wk<2)$('#pill').textContent='Very early days. Your journey begins here.'})();
   const TO=['a','j','m'],tabs=document.querySelectorAll('.tabs button');let curT='j';
-  const go=(t,dir)=>{if(dir===undefined)dir=Math.sign(TO.indexOf(t)-TO.indexOf(curT));curT=t;document.querySelectorAll('.pg').forEach(p=>{const on=p.id==='pg-'+t;p.classList.toggle('on',on);p.classList.remove('fl','fr');if(on&&dir)p.classList.add(dir>0?'fr':'fl')});tabs.forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0)};
+  const go=(t,dir)=>{if(dir===undefined)dir=Math.sign(TO.indexOf(t)-TO.indexOf(curT));curT=t;document.querySelectorAll('.pg').forEach(p=>{const on=p.id==='pg-'+t;p.classList.toggle('on',on);p.classList.remove('fl','fr');if(on&&dir)p.classList.add(dir>0?'fr':'fl')});tabs.forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0);if(t==='m')showNF()};
   tabs.forEach(b=>b.onclick=()=>go(b.dataset.t));if(!rest)$('#next').onclick=e=>{if(!e.target.closest('a'))go('a')};$('#ticon').innerHTML=rest?MOON:'<svg viewBox="-34 -60 80 74" aria-hidden="true">'+lamb(0,0,1)+'</svg>';
   window.__bloomGo=d=>{const i=TO.indexOf(curT)+d;if(i>=0&&i<TO.length)go(TO[i],d)};
   if(!window.__bloomSw){window.__bloomSw=1;let sx=0,sy=0,sk=false;document.addEventListener('touchstart',e=>{sk=!!e.target.closest('.stage,input,select,textarea,.sheet,.chips,.tabs,#rvbox');sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});document.addEventListener('touchend',e=>{if(sk||!window.__bloomGo||!document.querySelector('.pg'))return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;window.__bloomGo(dx<0?1:-1)})}
@@ -240,9 +240,13 @@ function main(){
   function rFold(L){const b=$('#ifold'),on=L.length>2;b.style.display=on?'':'none';$('#ilist').hidden=on&&foldI;b.classList.toggle('open',!foldI);b.setAttribute('aria-expanded',String(!foldI));
     b.innerHTML=on?`<span class="avs">${L.slice(0,3).map(i=>`<span class="av" style="background:${COL[(FR.indexOf(i.role)+1)%COL.length]}">${esc(ini(i.name))}</span>`).join('')}</span><span class="ac"><b>${L.length} people</b><span class="soft small">${foldI?esc(names(L)):'Tap to hide the list'}</span></span><i class="chev">›</i>`:'';
     b.onclick=()=>{foldI=!foldI;rFold(live(INV))}}
+  // Who in the family gets notices. It's asked for when someone opens More, not during a sync, so it can't slow one down. An older server doesn't know, and then nothing shows.
+  let NF=new Set(),nfAt=0;const famRest=()=>quiet('f')||left<=-14;
+  const getNF=async()=>{const r=await timed(fetch(API+'/n/'+hh.hid,{headers:{'x-ek':hh.ek}}),8000);if(!r.ok)throw new Error('the server answered '+r.status);return NF=new Set((await r.json()).family||[])};
+  function showNF(){if(!API||!hh||quiet()||famRest()||!live(INV).length||Date.now()-nfAt<6e4)return;nfAt=Date.now();const was=[...NF].join();getNF().then(()=>{if([...NF].join()!==was)rI()}).catch(()=>{})}
   function rI(){
     const L=live(INV);rFold(L);
-    $('#ilist').innerHTML=L.length?L.map(i=>`<div class="ai" tabindex="0" role="button" aria-expanded="false"><div class="av" style="background:${COL[(FR.indexOf(i.role)+1)%COL.length]}">${esc(ini(i.name))}</div><div class="ac"><b>${esc(i.name)}</b><span class="soft small">${esc(i.role)}</span><span class="soft small">${quiet('f')?REST.sees:quiet()?REST.seesOn:'Sees: '+shSum(i)}</span>${quiet()?'':gLine(i)}<div class="acts">${quiet()?'':gSend(i)}<button class="ab2 cal" data-ic="${i.id}">${I.copy}Copy link</button>${navigator.share?`<button class="ab2" data-is="${i.id}">Share</button>`:''}<button class="ab2" data-ie="${i.id}">${I.edit}Edit</button><button class="ab2 del" data-ix="${i.id}" aria-label="Remove ${esc(i.name)}">${I.del}Remove</button></div></div><i class="chev">›</i></div>`).join(''):'<p class="soft small">No one invited yet.</p>';
+    $('#ilist').innerHTML=L.length?L.map(i=>`<div class="ai" tabindex="0" role="button" aria-expanded="false"><div class="av" style="background:${COL[(FR.indexOf(i.role)+1)%COL.length]}">${esc(ini(i.name))}</div><div class="ac"><b>${esc(i.name)}</b><span class="soft small">${esc(i.role)}</span><span class="soft small">${quiet('f')?REST.sees:quiet()?REST.seesOn:'Sees: '+shSum(i)}</span>${quiet()||famRest()||!NF.has(String(i.id))?'':'<span class="soft small">Gets notices</span>'}${quiet()?'':gLine(i)}<div class="acts">${quiet()?'':gSend(i)}<button class="ab2 cal" data-ic="${i.id}">${I.copy}Copy link</button>${navigator.share?`<button class="ab2" data-is="${i.id}">Share</button>`:''}<button class="ab2" data-ie="${i.id}">${I.edit}Edit</button><button class="ab2 del" data-ix="${i.id}" aria-label="Remove ${esc(i.name)}">${I.del}Remove</button></div></div><i class="chev">›</i></div>`).join(''):'<p class="soft small">No one invited yet.</p>';
     const g=id=>INV.find(x=>x.id===+id);
     $('#ilist').querySelectorAll('[data-ig]').forEach(b=>b.onclick=()=>sendG([b.dataset.ig]));
     $('#ilist').querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{copyTxt(fam()+'?t='+g(b.dataset.ic).tok);b.lastChild.textContent='Copied'});
@@ -260,20 +264,11 @@ function main(){
   let NP={on:0,w:1,a:1},REG=null,VKEY=store.get(PK+'-vkey')||'';
   try{NP=Object.assign(NP,JSON.parse(store.get(NK)||'{}'))}catch(e){}
   const saveNP=()=>store.set(NK,JSON.stringify(NP)),nSt=t=>{$('#nst').textContent=t};
-  const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-  const onIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  const installed=navigator.standalone===true||!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
-  const keyBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));
   const errTxt=e=>e&&e.name==='NotAllowedError'?'notifications weren’t allowed':(e&&e.message?e.message:String(e));
   async function getKey(){const r=await fetch(API+'/k');if(!r.ok)throw new Error('couldn’t get the notification key ('+r.status+')');const k=(await r.json()).key;VKEY=k;store.set(PK+'-vkey',k);return k}
   async function putSub(sub){
     const r=await fetch(API+'/n/'+hh.hid,{method:'PUT',headers:{'x-ek':hh.ek,'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),role:ROLE,tz,prefs:{w:NP.w,a:NP.a},cw})});
     if(!r.ok)throw new Error('the server answered '+r.status+' '+(await r.text()).slice(0,60));
-  }
-  async function subscribe(){
-    const o={userVisibleOnly:true,applicationServerKey:keyBytes(VKEY)};
-    try{return await REG.pushManager.subscribe(o)}
-    catch(e){const old=await REG.pushManager.getSubscription();if(old&&e.name!=='NotAllowedError'){await old.unsubscribe();return REG.pushManager.subscribe(o)}throw e}
   }
   function canPush(){return API&&hh&&pushOK()&&!(onIOS&&!installed)&&Notification.permission!=='denied'}
   function rP(msg){
@@ -291,7 +286,7 @@ function main(){
   async function onPush(){
     try{
       if(!REG||!VKEY){const perm=await Notification.requestPermission();if(perm!=='granted')throw Object.assign(new Error(''),{name:'NotAllowedError'});REG=REG||await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;if(!VKEY)await getKey()}
-      nSt('Turning on…');if(quiet())NP.w=0;const sub=await subscribe();await putSub(sub);NP.on=1;saveNP();rP('Notifications are on. Tap “Send a test” to check.');
+      nSt('Turning on…');if(quiet())NP.w=0;const sub=await subscribePush(REG,VKEY);await putSub(sub);NP.on=1;saveNP();rP('Notifications are on. Tap “Send a test” to check.');
     }catch(e){console.error('Bloom notifications',e);rP('Couldn’t turn on notifications: '+errTxt(e))}
   }
   async function offPush(){
@@ -317,7 +312,16 @@ function main(){
   async function loadG(){if(!API||!hh||quiet()){GM=null;rG();return}try{GM=await gapi('')}catch(e){}rG();rI()}
   const act=async(fn,msg)=>{try{const r=await fn();if(r&&'set' in r)GM=r;rG(typeof msg==='function'?msg(r):msg);rI()}catch(e){console.error('Bloom game',e);rG('That didn’t work: '+errTxt(e)+'. Check your connection and try again.')}};
   const playG=()=>openReveal({who:ROLE,answer:async guess=>(await gapi('/answer','POST',{guess})).sex},loadG);
-  const sendG=ids=>act(()=>gapi('/send','POST',{ids}),'Sent. It’s on their page now, and it only says “a little game.” Text them so they open it.');
+  // Sending comes first and stands on its own. Then the people who get notices are told, a few at a time. If that fails, they're counted as needing a text.
+  async function tellG(ids){
+    if(famRest())return 'It’s saved for their page. Family pages are quiet right now, so nobody got a notice.';
+    let n=0,who;try{const has=await getNF();who=ids.filter(id=>has.has(id))}catch(e){return 'Sent. It’s on their page now, and it only says “a little game.” Text them so they open it.'}
+    for(let i=0;i<who.length;i+=5)try{n+=(await timed(gapi('/tell','POST',{ids:who.slice(i,i+5)}),15000)).told||0}catch(e){}
+    const one=ids.length===1&&INV.find(i=>String(i.id)===ids[0]);
+    return 'Sent. It’s on their page now, and it only says “a little game.” '+(one?one.name+(n?' got a notice.':' didn’t get a notice, so send a text.'):n===ids.length?'All '+n+' people got a notice.':n?n+(n===1?' person':' people')+' got a notice, and everyone else needs a text.':'Nobody got a notice, so everyone needs a text.');
+  }
+  let sending=false;
+  const sendG=async ids=>{if(sending)return;sending=true;let say='';await act(async()=>{const r=await gapi('/send','POST',{ids});const e=$('#gst');if(e)e.textContent='Sent. Letting people know…';say=await tellG(ids);return r},()=>say);sending=false};
   const gOf=i=>GM&&GM.guests&&GM.guests[i.id],gWait=id=>{const x=GM&&GM.guests&&GM.guests[id];return !!(x&&!x.done)};
   function gLine(i){const x=gOf(i);return x?`<span class="soft small">Game: ${x.done?'played'+(x.guess?', guessed '+x.guess:''):'sent, not played yet'}</span>`:''}
   function gSend(i){return GM&&GM.done&&!gOf(i)?`<button class="ab2 cal" data-ig="${i.id}">Send the game</button>`:''}

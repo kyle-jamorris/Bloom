@@ -82,8 +82,8 @@ async function vapidAuth(env,endpoint){
   const sig=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,enc.encode(h+'.'+b)));
   return 'vapid t='+h+'.'+b+'.'+b64u(sig)+', k='+v.pub;
 }
-async function sendPush(env,sub,msg){
-  const r=await fetch(sub.endpoint,{method:'POST',headers:{Authorization:await vapidAuth(env,sub.endpoint),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'14400',Urgency:'normal'},body:await encryptPush(sub,JSON.stringify(msg))});
+async function sendPush(env,sub,msg,auth,ms){
+  const r=await fetch(sub.endpoint,{method:'POST',headers:{Authorization:await(auth?auth(sub.endpoint):vapidAuth(env,sub.endpoint)),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'14400',Urgency:'normal'},body:await encryptPush(sub,JSON.stringify(msg)),...(ms?{signal:AbortSignal.timeout(ms)}:{})});
   return r.status;
 }
 const PUSH_HOST=/(^|\.)(push\.apple\.com|googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
@@ -94,17 +94,18 @@ async function saveSubs(K,hid,subs){if(subs.length)await K.put('n:'+hid,JSON.str
 
 // ---------- Hourly job: new-week and day-before-appointment notifications ----------
 async function runNotify(env){
-  let cursor;
-  do{const l=await env.BLOOM.list({prefix:'n:',cursor});for(const k of l.keys){try{await notifyHousehold(env,k.name.slice(2))}catch(e){}}cursor=l.list_complete?undefined:l.cursor}while(cursor);
+  let cursor;const run={sent:0};
+  try{do{const l=await env.BLOOM.list({prefix:'n:',cursor});for(const k of l.keys){try{await notifyHousehold(env,k.name.slice(2),run)}catch(e){}}cursor=l.list_complete?undefined:l.cursor}while(cursor)}
+  finally{await runFamily(env,run)} // only after every parent has been taken care of
 }
-async function notifyHousehold(env,hid){
+async function notifyHousehold(env,hid,run){
   const K=env.BLOOM,rec=await K.get('h:'+hid,'json'),ns=await K.get('n:'+hid,'json');
   if(!ns)return;if(!rec){await K.delete('n:'+hid);return}
   const d=rec.data,due=d.meta&&d.meta.due;if(!due)return;
   let dirty=false;const keep=[];
   for(const s of ns.subs){
     let dead=false;const L=localNow(env,s.tz);
-    const send=async m=>{let st=0;try{st=await sendPush(env,s,m)}catch(e){}if(st===404||st===410){dead=true;return false}return st>=200&&st<300};
+    const send=async m=>{let st=0;run.sent++;try{st=await sendPush(env,s,m)}catch(e){}if(st===404||st===410){dead=true;return false}return st>=200&&st<300};
     const cw=weekOn(due,L.date);
     // Paused: no weekly notices, none saved up for later, and they stay off afterwards until this parent turns them on again.
     const q=quiet(d,s.role==='dad'?'d':'m');if(q){if(cw>s.lw||s.prefs.w){s.lw=Math.max(s.lw,cw);s.prefs.w=0;dirty=true}}
@@ -117,6 +118,56 @@ async function notifyHousehold(env,hid){
     if(dead)dirty=true;else keep.push(s);
   }
   if(dirty)await saveSubs(K,hid,keep);
+}
+
+// ---------- Family and friends: optional notices ----------
+// f:<household> holds their phones, apart from the parents'. lw is the week a phone was in when it turned notices on, so it isn't told about that one.
+// fs:<household> is the hourly job's own memory, and nothing else writes it: s is the last week each phone was told about, q is the last week that began
+// while the family pages were quiet, and t counts failed tries. It's saved BEFORE a notice goes out. If anything breaks in between, a phone misses a week
+// rather than getting it twice, and someone signing up at that moment can't bring an old copy back.
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),twice=async fn=>{try{return await fn()}catch(e){await wait(1100);return fn()}}; // KV refuses two saves to one key in the same second
+const famOf=async(K,hid)=>((await K.get('f:'+hid,'json'))||{subs:[]}).subs;
+const dropFam=async(K,hid)=>{await K.delete('f:'+hid);await K.delete('fs:'+hid)};
+// Changes the list with fn, and saves only if something changed.
+const editFam=(K,hid,fn)=>twice(async()=>{const was=await famOf(K,hid),now=fn(was);if(now.length===was.length&&now.every(s=>was.includes(s)))return;if(now.length)await K.put('f:'+hid,JSON.stringify({subs:now}));else await dropFam(K,hid)});
+// Family pages rest while they're paused, and for good from two weeks past the due date. No notices then either.
+const resting=(env,d)=>quiet(d,'f')||dayNum(d.meta.due)+14<=Math.floor(nowMs(env)/864e5);
+const famMsg=w=>({title:`Week ${w} is here`,body:`Baby is about the size of ${art(NAMES[w])}. Tap to see what’s new.`,tag:'week-'+w});
+const GAME_MSG={title:'A little something for you',body:'Help the lamb knit a blanket. It takes about a minute.',tag:'game'};
+// One signature per push service is enough for a whole run.
+const authFor=env=>{const m={};return e=>{const o=new URL(e).origin;return m[o]=m[o]||vapidAuth(env,e)}};
+// Answers for each phone: ok, gone (it unsubscribed), later (worth another try) or no. After eight seconds without an answer it may have arrived, so that's a no.
+const tellPhones=(env,subs,msg,auth)=>Promise.all(subs.map(async s=>{
+  try{const st=await sendPush(env,s,msg(s),auth,8000);return st===404||st===410?'gone':st>=200&&st<300?'ok':st===429||st>=500?'later':'no'}catch(e){return e&&e.name==='TimeoutError'?'no':'later'}}));
+// Cloudflare's free plan allows 50 outside requests and about 10 ms of work per run, so family gets at most 20 notices an hour. Whoever is left is told in the next run.
+async function runFamily(env,run){
+  const ids=[],auth=authFor(env);let cursor;run.left=Math.min(20,45-run.sent);
+  do{const l=await env.BLOOM.list({prefix:'f:',cursor});for(const k of l.keys)ids.push(k.name.slice(2));cursor=l.list_complete?undefined:l.cursor}while(cursor);
+  const o=Math.floor(nowMs(env)/36e5)%(ids.length||1); // a different household goes first each hour
+  for(const hid of ids.slice(o).concat(ids.slice(0,o)))try{await notifyFamily(env,hid,run,auth)}catch(e){}
+}
+async function notifyFamily(env,hid,run,auth){
+  const K=env.BLOOM,rec=await K.get('h:'+hid,'json');if(!rec){await dropFam(K,hid);return}
+  const d=rec.data,due=d.meta&&d.meta.due;if(!due)return;
+  const ok=new Set(live(d).map(x=>String(x[1]))),all=await famOf(K,hid),subs=all.filter(s=>ok.has(s.iid)),m={q:0,s:{},t:{},...(await K.get('fs:'+hid,'json'))};
+  const clock={},at=s=>clock[s.tz]=clock[s.tz]||localNow(env,s.tz),wk=s=>weekOn(due,at(s).date),gone=new Set(),seen=new Set();let last=0;
+  const mine=o=>Object.fromEntries(subs.filter(s=>o[s.id]).map(s=>[s.id,o[s.id]]));
+  const save=async()=>{const w=last+1100-Date.now();if(w>0)await wait(w);last=Date.now();await K.put('fs:'+hid,JSON.stringify({q:m.q,s:mine(m.s),t:mine(m.t)}))};
+  if(resting(env,d)){const q=Math.max(m.q,...subs.map(wk));if(q>m.q){m.q=q;await save()}} // nothing goes out, and these weeks aren't caught up on later
+  else{
+    const todo=subs.filter(s=>{const w=wk(s);return w>=3&&at(s).hour>=9&&w>Math.max(s.lw,m.q,m.s[s.id]||0)&&!seen.has(s.id)&&seen.add(s.id)});let fix=false;
+    while(todo.length&&run.left>0){
+      const part=todo.splice(0,Math.min(10,run.left)),was=part.map(s=>m.s[s.id]);run.left-=part.length;
+      for(const s of part)m.s[s.id]=wk(s);
+      await save();fix=false;
+      (await tellPhones(env,part,s=>famMsg(wk(s)),auth)).forEach((r,i)=>{const id=part[i].id;
+        if(r==='gone')gone.add(id);
+        else if(r==='later'&&(m.t[id]=(m.t[id]||0)+1)<4){m.s[id]=was[i];fix=true} // a hiccup: try again next hour, three more times at most
+        else if(m.t[id]){delete m.t[id];fix=true}});
+    }
+    if(fix)await save();
+  }
+  if(gone.size||subs.length<all.length)await editFam(K,hid,l=>l.filter(s=>ok.has(s.iid)&&!gone.has(s.id)));
 }
 
 // ---------- Boy or girl: the reveal game ----------
@@ -197,9 +248,10 @@ async fetch(req,env,ctx){
         for(const[t,id]of nw)if(!old.has(t)){const ex=await K.get('v:'+t,'json');if(ex&&ex.hid!==hid)return J({error:'token'},409);await K.put('v:'+t,JSON.stringify({hid,iid:id}));if(!ex)made++}
         const gone=[...old.keys()].filter(t=>!nw.has(t));for(const t of gone)await K.delete('v:'+t);
         await K.put('h:'+hid,JSON.stringify({ekh:rec.ekh,data,rev:rec.rev+1}));
+        if(gone.length)try{const out=new Set(gone.map(t=>String(old.get(t))));await editFam(K,hid,l=>l.filter(s=>!out.has(s.iid)))}catch(e){} // their notices go too. If this fails, the hourly job does it
         count(env,ctx,async()=>{if(made)await addUp(env,{made});await forget(K,gone.map(t=>'v:'+t))});return J({rev:rec.rev+1,...(rest.p?{p:rest.p}:{})});
       }
-      if(req.method==='DELETE'){const toks=live(rec.data).map(x=>x[0]);for(const t of toks)await K.delete('v:'+t);await K.delete('h:'+hid);await K.delete('n:'+hid);await clearGame(K,hid);later(ctx,forget(K,['h:'+hid].concat(toks.map(t=>'v:'+t))));return J({ok:1})}
+      if(req.method==='DELETE'){const toks=live(rec.data).map(x=>x[0]);for(const t of toks)await K.delete('v:'+t);await K.delete('h:'+hid);await K.delete('n:'+hid);await dropFam(K,hid);await clearGame(K,hid);later(ctx,forget(K,['h:'+hid].concat(toks.map(t=>'v:'+t))));return J({ok:1})}
     }
     if(p[0]==='g'&&p[1]){
       const hid=p[1],rec=await K.get('h:'+hid,'json');
@@ -232,6 +284,13 @@ async fetch(req,env,ctx){
         }
         await K.put('g:'+hid,JSON.stringify(g));return J({...(await gameState(K,hid)),push});
       }
+      // Tells people the game is on their page. It's a separate step, so a notice that fails can't stop the game from being sent.
+      if(req.method==='POST'&&p[2]==='tell'){
+        const ids=new Set(arr(b.ids,10).map(String).filter(i=>(g.guests||{})[i])),ok=new Set(live(rec.data).map(x=>String(x[1])));if(!played||resting(env,rec.data))return J({told:0});
+        const subs=(await famOf(K,hid)).filter(s=>ids.has(s.iid)&&ok.has(s.iid)),res=await tellPhones(env,subs,()=>GAME_MSG,authFor(env)),gone=new Set(subs.filter((s,i)=>res[i]==='gone').map(s=>s.id));
+        if(gone.size)try{await editFam(K,hid,l=>l.filter(s=>!gone.has(s.id)))}catch(e){}
+        return J({told:new Set(subs.filter((s,i)=>res[i]==='ok').map(s=>s.iid)).size});
+      }
       if(req.method==='POST'&&p[2]==='unsend'){
         if(b.who==='partner'){if(!played)g.sent=0}
         else for(const id of arr(b.ids,150).map(String))if(!(await K.get('gp:'+hid+':'+id,'json')))delete(g.guests||{})[id];
@@ -248,6 +307,8 @@ async fetch(req,env,ctx){
       const hid=p[1],rec=await K.get('h:'+hid,'json');
       if(!rec)return J({error:'none'},404);
       if(await sha(req.headers.get('x-ek')||'')!==rec.ekh)return J({error:'key'},403);
+      // Which people in the family get notices. Only who, never anything about their phones.
+      if(req.method==='GET'&&!p[2]){const ok=new Set(live(rec.data).map(x=>String(x[1])));return J({family:[...new Set((await famOf(K,hid)).map(s=>s.iid))].filter(i=>ok.has(i))})}
       const subs=((await K.get('n:'+hid,'json'))||{subs:[]}).subs;
       if(req.method==='PUT'&&!p[2]){
         const b=await body();if(!b.sub||!okSub(b.sub))return J({error:'bad subscription'},400);
@@ -272,14 +333,27 @@ async fetch(req,env,ctx){
         return J({results,sent:results.filter(s=>s>=200&&s<300).length});
       }
     }
-    if(p[0]==='v'&&p[1]&&(req.method==='GET'&&!p[2]||req.method==='POST'&&p[2]==='answer')){
+    if(p[0]==='v'&&p[1]&&(req.method==='GET'&&!p[2]||req.method==='POST'&&p[2]==='answer'||(req.method==='PUT'||req.method==='DELETE')&&p[2]==='push')){
       const ix=await K.get('v:'+p[1],'json');if(!ix)return J({error:'none'},404);
       const rec=await K.get('h:'+ix.hid,'json');if(!rec)return J({error:'none'},404);
       const inv=rec.data.inv.find(i=>i&&i.id===ix.iid&&!i.del&&i.tok===p[1]);if(!inv)return J({error:'none'},404);
       if(req.method==='GET')count(env,ctx,async()=>{if(await firstThisWeek(env,'v:'+p[1]))await addUp(env,{opened:1})});
+      if(p[2]==='push'){
+        const b=(await body())||{},iid=String(ix.iid),id=(await sha(str(((b.sub||b).endpoint),800))).slice(0,16);
+        if(req.method==='DELETE'){await editFam(K,ix.hid,l=>l.filter(s=>s.iid!==iid||s.id!==id));return J({ok:1})}
+        if(resting(env,rec.data))return J({error:'not yet'},403);
+        if(!okSub(b.sub))return J({error:'bad subscription'},400);
+        const tz=goodTz(str(b.tz,60)),lw=weekOn(rec.data.meta.due,localNow(env,tz).date);let full=false;
+        // The page sends this again each time it's opened, in case the server lost it. Nothing is saved when nothing changed.
+        await editFam(K,ix.hid,l=>{
+          const mine=l.filter(s=>s.iid===iid),cur=mine.find(s=>s.id===id);full=!cur&&mine.length>=4;if(full)return l;
+          const s={id,iid,endpoint:b.sub.endpoint,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth},tz,lw:cur?cur.lw:lw};
+          return JSON.stringify(cur)===JSON.stringify(s)?l:l.filter(x=>x!==cur).concat(s)});
+        return full?J({error:'too many devices'},409):J({ok:1});
+      }
       // Paused, or two weeks past the due date: the page only learns that it's resting.
-      if(quiet(rec.data,'f')||dayNum(rec.data.meta.due)+14<=Math.floor(nowMs(env)/864e5))return req.method==='GET'?J({rest:1}):J({error:'not yet'},403);
-      const sh=inv.sh||{},d=rec.data,out={name:str(inv.name,60),role:str(inv.role,30),due:d.meta.due,sh:{a:+!!sh.a,t:+!!sh.t,c:+!!sh.c}};
+      if(resting(env,rec.data))return req.method==='GET'?J({rest:1}):J({error:'not yet'},403);
+      const sh=inv.sh||{},d=rec.data,out={name:str(inv.name,60),role:str(inv.role,30),due:d.meta.due,sh:{a:+!!sh.a,t:+!!sh.t,c:+!!sh.c},n:1}; // n: this server can send notices
       const g=await K.get('g:'+ix.hid,'json'),sent=g&&g.guests&&g.guests[ix.iid];
       if(req.method==='POST'){
         if(!sent)return J({error:'not yet'},403);

@@ -10,7 +10,7 @@ const arr=(a,n)=>Array.isArray(a)?a.slice(0,n):[];
 const str=(s,n)=>typeof s==='string'?s.slice(0,n):'';
 function clean(d){
   d=d&&typeof d==='object'?d:{};const m=d.meta||{};
-  return{meta:{due:/^\d{4}-\d{2}-\d{2}$/.test(m.due)?m.due:'',src:str(m.src,120),u:+m.u||0},A:arr(d.A,300),P:arr(d.P,60),C:arr(d.C,60),inv:arr(d.inv,40)};
+  return{meta:{due:/^\d{4}-\d{2}-\d{2}$/.test(m.due)?m.due:'',src:str(m.src,120),u:+m.u||0},A:arr(d.A,300),P:arr(d.P,60),C:arr(d.C,60),inv:arr(d.inv,150)};
 }
 const live=d=>d.inv.filter(i=>i&&!i.del&&typeof i.tok==='string'&&i.tok.length>=16).map(i=>[i.tok,i.id]);
 
@@ -181,13 +181,13 @@ async fetch(req,env){
         }else{
           if(!played)return J({error:'partner first'},409);
           const ok=new Set(live(rec.data).map(x=>String(x[1])));g.guests=g.guests||{};
-          for(const id of arr(b.ids,40).map(String))if(ok.has(id)&&!g.guests[id])g.guests[id]=nowMs(env);
+          for(const id of arr(b.ids,150).map(String))if(ok.has(id)&&!g.guests[id])g.guests[id]=nowMs(env);
         }
         await K.put('g:'+hid,JSON.stringify(g));return J({...(await gameState(K,hid)),push});
       }
       if(req.method==='POST'&&p[2]==='unsend'){
         if(b.who==='partner'){if(!played)g.sent=0}
-        else for(const id of arr(b.ids,40).map(String))if(!(await K.get('gp:'+hid+':'+id,'json')))delete(g.guests||{})[id];
+        else for(const id of arr(b.ids,150).map(String))if(!(await K.get('gp:'+hid+':'+id,'json')))delete(g.guests||{})[id];
         await K.put('g:'+hid,JSON.stringify(g));return J(await gameState(K,hid));
       }
       if(req.method==='POST'&&p[2]==='answer'){

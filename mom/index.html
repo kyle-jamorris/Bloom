@@ -119,7 +119,7 @@ input[type=tel]{display:block;width:100%;max-width:100%;min-width:0;min-height:5
 .av{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 16px ui-rounded,system-ui,sans-serif;color:#2B2438}
 .pn{width:46px;height:46px;border-radius:14px;background:var(--glow);color:var(--rose);display:flex;align-items:center;justify-content:center}
 .acts{display:none;flex-wrap:wrap;align-items:center;margin-top:8px}.ai.open .acts{display:flex}
-.chev{margin-left:auto;align-self:center;color:var(--soft);font-style:normal;font-size:24px;transition:transform .2s}.ai.open .chev{transform:rotate(90deg)}
+.fold{width:100%;text-align:left;align-items:center;color:inherit;font:inherit}.fold .ac,.fold .ac b,.fold .ac .soft{display:block}.avs{display:flex;flex:none}.avs .av{margin-left:-14px;border:3px solid var(--card);box-sizing:content-box;width:40px;height:40px}.avs .av:first-child{margin-left:0}#ilist[hidden]{display:none}.chev{margin-left:auto;align-self:center;color:var(--soft);font-style:normal;font-size:24px;transition:transform .2s}.ai.open .chev{transform:rotate(90deg)}
 .due{display:flex;align-items:center;justify-content:space-between;gap:10px}.due b{display:block;font:800 18px ui-serif,Georgia,serif}.due span{display:block}
 .sheet{position:fixed;inset:0;z-index:40;display:none}.sheet.show{display:block}
 .sh-bg{position:absolute;inset:0;background:rgba(30,20,50,.45)}
@@ -548,7 +548,7 @@ function main(){
   <div class="sheet" id="s-a" role="dialog" aria-modal="true" aria-labelledby="s-a-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-a-t">New appointment</h2><button class="link" data-close>Close</button></div><p class="soft small" style="margin-top:10px">Quick add</p><div class="chips" id="chips"></div><label class="fl" for="at">What</label><input type="text" id="at" placeholder="Appointment (e.g. OB checkup)"><label class="fl" for="ad">Date</label><input type="date" id="ad"><label class="fl" for="atm">Time (optional)</label><input type="time" id="atm"><label class="fl" for="ap">Provider (optional)</label><select id="ap"></select><label class="fl" for="ac">Clinic (optional)</label><select id="ac"></select><p class="hint2" id="ahint"></p><div class="arow"><button class="btn" id="aadd">Add appointment</button></div></div></div>
   </div><div class="pg" id="pg-m"><h1 class="gr">More</h1>
   <div class="card due"><div><b id="dueline"></b><span class="soft small" id="srcline"></span></div><button class="link" id="chg">Change</button></div>
-  <div class="ph"><h2 class="sec">Family</h2><button class="btn sm" id="iopen">+ Invite</button></div><p class="soft small" id="ihint" style="margin:-4px 0 10px"></p><div id="ilist"></div>
+  <div class="ph"><h2 class="sec">Family</h2><button class="btn sm" id="iopen">+ Invite</button></div><p class="soft small" id="ihint" style="margin:-4px 0 10px"></p><button class="ai fold" id="ifold" type="button" aria-expanded="false" aria-controls="ilist"></button><div id="ilist"></div>
   <div class="card" id="syncc" style="margin-top:14px"><h2>Sharing</h2><p class="soft small" id="syncst"></p><div class="acts" style="display:flex" id="syncb"></div></div>
   <div class="card" id="ncard" style="margin-top:14px"><h2>Notifications</h2><p class="soft small" id="nst"></p><div id="nopts" style="display:none"><label class="ck"><input type="checkbox" id="nw">When a new week unlocks</label><label class="ck"><input type="checkbox" id="na">The evening before an appointment</label></div><div class="acts" style="display:flex" id="nb"></div></div>
   <div class="card" id="gcard" style="margin-top:14px;display:none"><h2>Boy or girl?</h2><p class="soft small" id="gst"></p><div class="acts" style="display:flex" id="gb"></div></div>
@@ -743,8 +743,13 @@ function main(){
   $('#ir').innerHTML=FR.map(r=>'<option>'+r+'</option>').join('');
   const shSum=i=>['baby development'].concat(i.sh&&i.sh.a?['appointments']:[],i.sh&&i.sh.t?['care team']:[],i.sh&&i.sh.c?['clinics']:[]).join(', ');
   function rstI(){edI=null;$('#in').value='';setv($('#ir'),FR[0]);['ia','it','ic'].forEach(x=>$('#'+x).checked=false);$('#iadd').textContent='Create link';$('#s-i-t').textContent='Invite someone';$('#iform').style.display='';$('#ires').style.display='none';closeSh('s-i')}
+  let foldI=true;
+  const names=L=>L.length<4?L.map(i=>i.name).join(', ').replace(/, ([^,]*)$/,' and $1'):L.slice(0,2).map(i=>i.name).join(', ')+' and '+(L.length-2)+' more';
+  function rFold(L){const b=$('#ifold'),on=L.length>2;b.style.display=on?'':'none';$('#ilist').hidden=on&&foldI;b.classList.toggle('open',!foldI);b.setAttribute('aria-expanded',String(!foldI));
+    b.innerHTML=on?`<span class="avs">${L.slice(0,3).map(i=>`<span class="av" style="background:${COL[(FR.indexOf(i.role)+1)%COL.length]}">${esc(ini(i.name))}</span>`).join('')}</span><span class="ac"><b>${L.length} people</b><span class="soft small">${foldI?esc(names(L)):'Tap to hide the list'}</span></span><i class="chev">›</i>`:'';
+    b.onclick=()=>{foldI=!foldI;rFold(live(INV))}}
   function rI(){
-    const L=live(INV);
+    const L=live(INV);rFold(L);
     $('#ilist').innerHTML=L.length?L.map(i=>`<div class="ai" tabindex="0" role="button" aria-expanded="false"><div class="av" style="background:${COL[(FR.indexOf(i.role)+1)%COL.length]}">${esc(ini(i.name))}</div><div class="ac"><b>${esc(i.name)}</b><span class="soft small">${esc(i.role)}</span><span class="soft small">Sees: ${shSum(i)}</span>${gLine(i)}<div class="acts">${gSend(i)}<button class="ab2 cal" data-ic="${i.id}">${I.copy}Copy link</button>${navigator.share?`<button class="ab2" data-is="${i.id}">Share</button>`:''}<button class="ab2" data-ie="${i.id}">${I.edit}Edit</button><button class="ab2 del" data-ix="${i.id}" aria-label="Remove ${esc(i.name)}">${I.del}Remove</button></div></div><i class="chev">›</i></div>`).join(''):'<p class="soft small">No one invited yet.</p>';
     const g=id=>INV.find(x=>x.id===+id);
     $('#ilist').querySelectorAll('[data-ig]').forEach(b=>b.onclick=()=>sendG([b.dataset.ig]));

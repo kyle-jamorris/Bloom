@@ -74,7 +74,7 @@ build.mjs                 Builds everything
 - The server needs an hourly **Cron Trigger** (`0 * * * *`) on the Worker. It creates its own notification keys on first use and stores them in KV under `cfg:vapid`. Deleting that key breaks every phone's subscription until each turns notifications off and on again.
 - Wording for the weekly notice lives in `weekMsg` in `worker/bloom-worker.src.js`; the fruit names and milestones come from `src/data` automatically.
 - Deploy order matters: update the Worker first, then the site. The new app asks the server for `/k` and `/n/…`, which the old Worker doesn't have.
-- **Family and friends** can turn on their own notices from their page: one per new week, and one when a parent sends them the game (`famMsg` and `GAME_MSG` in the Worker). Their phones are kept under `f:<household>`, apart from the parents', and nothing goes out while family pages are paused. Never add a `start_url` to the family manifest: the link carries the person's key, and Home Screen icons would lose it.
+- **Family and friends** can turn on their own notices from their page: one per new week, and one when a parent sends them the game (`famMsg` and `GAME_MSG` in the Worker). Their phones are kept under `f:<household>`, apart from the parents'. Never add a `start_url` to the family manifest: the link carries the person's key, and Home Screen icons would lose it.
 
 ## The little game (boy or girl)
 

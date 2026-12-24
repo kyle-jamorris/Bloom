@@ -21,9 +21,9 @@ const live=d=>d.inv.filter(i=>i&&!i.del&&typeof i.tok==='string'&&i.tok.length>=
 
 // ---------- Notification wording (generated from src/data by build.mjs) ----------
 /*@@NOTIFY_TABLES@@*/
-const art=n=>(/^[aeiou]/i.test(n)?'an ':'a ')+n;
+const art=n=>lead(n)+' '+n;
 function weekMsg(role,w){
-  const n=NAMES[w]||'a little one',m=MSN[w],ms=m?` Milestone: ${m}.`:'';
+  const n=NAMES[w]||'little one',m=MSN[w],ms=m?` Milestone: ${m}${/[.!?]$/.test(m)?'':'.'}`:'';
   return role==='dad'
     ?{title:`Week ${w} is here 💙`,body:`Baby is about the size of ${art(n)}.${ms} Tap to see how you can help this week.`,tag:'week-'+w}
     :{title:`Week ${w} just unlocked 🌸`,body:`Baby is about the size of ${art(n)}.${ms} Tap to see what’s new.`,tag:'week-'+w};

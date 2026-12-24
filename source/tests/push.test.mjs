@@ -1,5 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {webcrypto} from 'crypto';
-import {worker,KV,iso,inDays,fakeSubscription,pushCatcher} from './helpers.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {webcrypto} from 'crypto';import fs from 'fs';import path from 'path';
+import {root,worker,KV,iso,inDays,fakeSubscription,pushCatcher} from './helpers.mjs';
 const call=async(env,m,p,body,ek)=>{const r=await worker.fetch(new Request('https://w.test'+p,{method:m,headers:{'content-type':'application/json',...(ek?{'x-ek':ek}:{})},body:body?JSON.stringify(body):undefined}),env);return[r.status,await r.json()]};
 const household=async(env,data)=>(await call(env,'POST','/h',{data}))[1];
 const base=(due,A=[])=>({meta:{due,src:'IVF',u:1},A,P:[{id:7,role:'OB/GYN',name:'Dr. Rivera',c:'9',u:1}],C:[{id:9,name:'Valley Women’s Health',addr:'123 Main',u:1}],inv:[]});
@@ -52,7 +52,7 @@ test('weekly notice: once per new week, not before 9am local time, worded for mo
     await runAt(env,new Date('2026-12-02T08:30:00-07:00'));assert.equal(c.sent.length,0,'too early in Phoenix');
     await runAt(env,new Date('2026-12-02T09:05:00-07:00'));assert.equal(c.sent.length,2);
     const m=mom.decrypt(c.sent.find(x=>x.url===mom.endpoint).body),dd=dad.decrypt(c.sent.find(x=>x.url===dad.endpoint).body);
-    assert.equal(m.title,'Week 20 just unlocked 🌸');assert.match(m.body,/size of a carrot\. Milestone: Halfway!/);assert.equal(dd.title,'Week 20 is here 💙');assert.match(dd.body,/how you can help/);
+    assert.equal(m.title,'Week 20 just unlocked 🌸');assert.match(m.body,/size of a cucumber\. Milestone: Halfway! Tap/);assert.equal(dd.title,'Week 20 is here 💙');assert.match(dd.body,/how you can help/);
     await runAt(env,new Date('2026-12-02T10:05:00-07:00'));await runAt(env,new Date('2026-12-05T10:05:00-07:00'));assert.equal(c.sent.length,2,'no repeats within the week');
     await runAt(env,new Date('2026-12-09T09:30:00-07:00'));assert.equal(c.sent.length,4);assert.equal(mom.decrypt(c.sent[2].body).title.startsWith('Week 21'),true);
   }finally{c.restore()}
@@ -101,4 +101,20 @@ test('a push service hiccup does not stop other phones or lose the week',async()
   let c=pushCatcher(u=>u===flaky.endpoint?503:201);try{await runAt(env,new Date('2026-12-02T12:00:00Z'))}finally{c.restore()}
   assert.equal(c.sent.length,2);c=pushCatcher();try{await runAt(env,new Date('2026-12-02T13:00:00Z'))}finally{c.restore()}
   assert.deepEqual(c.sent.map(x=>x.url),[flaky.endpoint],'retried next hour, and only for the phone that missed it');
+});
+
+test('the weekly notice reads as good English in every week, for mom and dad',async()=>{
+  const lines=f=>fs.readFileSync(path.join(root,'src/data',f),'utf8').split('\n').filter(l=>l.trim()&&!l.startsWith('#')).map(l=>l.split(' | '));
+  const fruit=Object.fromEntries(lines('produce.txt').map(r=>[r[0],r])),ms=Object.fromEntries(lines('milestones.txt').map(r=>[r[0],r[1]]));
+  const env={BLOOM:new KV()},start='2026-06-03',{hid,ek}=await household(env,base(dueFor(start,3))),mom=await fakeSubscription(),dad=await fakeSubscription();
+  await call(env,'PUT','/n/'+hid,{sub:mom,role:'mom',tz:'America/Phoenix',prefs:{w:1,a:0},cw:2},ek);await call(env,'PUT','/n/'+hid,{sub:dad,role:'dad',tz:'America/Phoenix',prefs:{w:1,a:0},cw:2},ek);
+  const c=pushCatcher(),said={};try{for(let w=3;w<=40;w++){c.sent.length=0;await runAt(env,new Date(+new Date(start+'T10:00:00-07:00')+(w-3)*6048e5));
+    assert.equal(c.sent.length,2,'week '+w);
+    for(const[sub,title,end]of[[mom,`Week ${w} just unlocked 🌸`,'Tap to see what’s new.'],[dad,`Week ${w} is here 💙`,'Tap to see how you can help this week.']]){
+      const m=sub.decrypt(c.sent.find(x=>x.url===sub.endpoint).body),name=fruit[w][1];assert.equal(m.title,title);
+      const phrase=m.body.match(/^Baby is about the size of ((an?|a head of) [\w ]+)\. (Milestone: ([^.!]+)([.!]) )?(Tap .+)$/);assert.ok(phrase,m.body);
+      assert.ok(phrase[1].endsWith(' '+name),m.body);assert.equal(phrase[2]==='an',/^[aeiou]/i.test(name),m.body);assert.equal(phrase[6],end);
+      assert.equal(phrase[4]?phrase[4]+phrase[5].replace('.',''):undefined,ms[w],m.body);assert.doesNotMatch(m.body,/undefined|\ba an?\b|[.!?]{2}|  /);said[w]=phrase[1]}
+  }}finally{c.restore()}
+  assert.deepEqual([15,16,21,22,23,24,27,39].map(w=>said[w]),['an apple','an avocado','an ear of corn','a head of romaine lettuce','an eggplant','a bunch of broccoli','a bunch of bananas','a Hubbard squash']);
 });

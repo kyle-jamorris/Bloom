@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import {ope
 const mom=(o={})=>open('mom',{pk:'bloom',offDays:151,...o}),dad=(o={})=>open('dad',{pk:'bloomdad',offDays:151,...o});
 const swipe=(p,dx,tgt)=>{const w=p.w,a=new w.Event('touchstart',{bubbles:true}),b=new w.Event('touchend',{bubbles:true});Object.defineProperty(a,'touches',{value:[{clientX:300,clientY:300}]});Object.defineProperty(b,'changedTouches',{value:[{clientX:300+dx,clientY:305}]});(tgt||p.d.body).dispatchEvent(a);(tgt||p.d.body).dispatchEvent(b);return p.qa('.pg.on').map(x=>x.id).join()};
 test('journey shows the current week, and future weeks stay sealed',()=>{
-  const p=mom();assert.equal(p.q('#wk').textContent,'Week 18');assert.match(p.q('#sub').textContent,/18 weeks, 3 days/);assert.match(p.q('#size').textContent,/bell pepper/);
+  const p=mom();assert.equal(p.q('#wk').textContent,'Week 18');assert.match(p.q('#sub').textContent,/18 weeks, 3 days/);assert.match(p.q('#size').textContent,/size of a mango/);
   for(let i=0;i<4;i++)p.q('#nxt').click();assert.equal(p.q('#wk').textContent,'Week 22');assert.match(p.q('#size').textContent,/surprise/);assert.ok(p.q('#prod').classList.contains('sealed'));assert.equal(p.q('#refl').textContent,'');
   p.q('#now').click();assert.equal(p.q('#wk').textContent,'Week 18');assert.deepEqual(p.errs,[]);
 });
@@ -14,7 +14,7 @@ test('kick counter is hidden until week 24 for both mom and dad',()=>{
   for(const [mk,pk] of [[mom,'bloom'],[dad,'bloomdad']]){assert.equal(mk({pk,offDays:151}).q('#kcard').style.display,'none',pk+' early');assert.equal(mk({pk,offDays:70}).q('#kcard').style.display,'',pk+' late')}
 });
 test('mom and dad each get their own tip and quiet word',()=>{
-  const m=mom(),d=dad();assert.match(m.q('#refl').textContent,/Scans? season|Scan season/);assert.match(d.q('#refl').textContent,/scan shows/);assert.notEqual(m.q('#mom').textContent,d.q('#mom').textContent);
+  const m=mom(),d=dad();assert.match(m.q('#refl').textContent,/Scan season/);assert.match(d.q('#refl').textContent,/Go to the scan/);assert.notEqual(m.q('#mom').textContent,d.q('#mom').textContent);
   assert.match(m.q('#hi').textContent,/mama/);assert.match(d.q('#hi').textContent,/dad/);assert.match(m.q('.card.mom h2').textContent,/For you, mama/);assert.match(d.q('.card.mom h2').textContent,/How you can help/);
 });
 test('appointments: add, expand, edit, delete, with calendar and maps buttons',()=>{

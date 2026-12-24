@@ -1,8 +1,9 @@
-# Size comparison per week:  week | name | length in cm | weight in grams
+# Size comparison per week:  week | name | length in cm | weight in grams | words before the name (optional)
+# The app writes "a" or "an" by itself. Fill in the last part only when that sounds wrong, as in "a head of romaine lettuce".
 2 | pinpoint | 0 | 0
 3 | pinpoint | 0 | 0
 4 | poppy seed | 0.1 | 0
-5 | apple seed | 0.3 | 0
+5 | sesame seed | 0.3 | 0
 6 | lentil | 0.6 | 0
 7 | blueberry | 1 | 0.5
 8 | kidney bean | 1.6 | 1
@@ -14,27 +15,27 @@
 14 | lemon | 8.7 | 43
 15 | apple | 10.1 | 70
 16 | avocado | 11.6 | 100
-17 | pear | 13 | 140
-18 | bell pepper | 14.2 | 190
-19 | tomato | 15.3 | 240
-20 | carrot | 25.6 | 300
-21 | pomegranate | 26.7 | 360
-22 | mango | 27.8 | 430
-23 | grapefruit | 28.9 | 500
-24 | ear of corn | 30 | 600
-25 | cauliflower | 34.6 | 660
-26 | head of lettuce | 35.6 | 760
-27 | broccoli | 36.6 | 875
-28 | eggplant | 37.6 | 1005
-29 | butternut squash | 38.6 | 1150
-30 | cabbage | 39.9 | 1320
-31 | coconut | 41.1 | 1500
-32 | spaghetti squash | 42.4 | 1700
-33 | pineapple | 43.7 | 1920
-34 | cantaloupe | 45 | 2150
-35 | honeydew | 46.2 | 2380
-36 | romaine lettuce | 47.4 | 2620
-37 | leek | 48.6 | 2860
-38 | pumpkin | 49.8 | 3080
-39 | mini watermelon | 50.7 | 3290
-40 | watermelon | 51.2 | 3460
+17 | bell pepper | 13 | 140
+18 | mango | 14.2 | 190
+19 | sweet potato | 15.3 | 240
+20 | cucumber | 25.6 | 331
+21 | ear of corn | 27.4 | 399
+22 | romaine lettuce | 29 | 478 | a head of
+23 | eggplant | 30.6 | 568
+24 | bunch of broccoli | 32.2 | 670
+25 | cauliflower | 33.7 | 785
+26 | bunch of celery | 35.1 | 913
+27 | bunch of bananas | 36.6 | 1055
+28 | cabbage | 37.6 | 1210
+29 | butternut squash | 38.6 | 1379
+30 | pineapple | 39.9 | 1559
+31 | papaya | 41.1 | 1751
+32 | spaghetti squash | 42.4 | 1953
+33 | pie pumpkin | 43.7 | 2162
+34 | cantaloupe | 45 | 2377
+35 | honeydew | 46.2 | 2595
+36 | canary melon | 47.4 | 2813
+37 | mini watermelon | 48.6 | 3028
+38 | pumpkin | 49.8 | 3236
+39 | Hubbard squash | 50.7 | 3435
+40 | watermelon | 51.2 | 3619

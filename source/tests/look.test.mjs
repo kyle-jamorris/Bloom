@@ -24,3 +24,10 @@ test('blanket: one square per week so far, tapping one goes there, and it’s fi
 test('the app calls itself Knit Together, and saved-data names are unchanged',()=>{
   for(const n of ['mom','dad','family']){const p=open(n,n==='family'?{}:{pk:n==='mom'?'bloom':'bloomdad',offDays:150});assert.match(p.d.title,/Knit Together/);assert.doesNotMatch(p.d.body.textContent.replace(/<script[\s\S]*/,''),/Bloom doesn|open Bloom/)}
 });
+test('look closer: steps back and forward a week at a time, and stops at this week',()=>{
+  const p=at(12);p.q('#baby').click();const go=n=>p.q(`#look [data-go="${n}"]`),tag=()=>p.q('#look .xp-tag').textContent;
+  assert.equal(tag(),'Week 12');assert.equal(go(1).style.visibility,'hidden');go(1).click();assert.equal(tag(),'Week 12');assert.match(go(-1).textContent,/Week 11/);
+  go(-1).click();go(-1).click();assert.equal(tag(),'Week 10');assert.match(go(1).textContent,/Week 11/);assert.ok(p.qa('#look [data-i]').every(b=>XP.find(i=>i.id===b.dataset.i).week<=10));
+  for(let i=0;i<20;i++)go(-1).click();assert.equal(tag(),'Week 2');assert.equal(go(-1).style.visibility,'hidden');for(let i=0;i<20;i++)go(1).click();assert.equal(tag(),'Week 12');
+  p.q('#lookx').click();p.q('#prev').click();p.q('#prev').click();p.q('#baby').click();assert.equal(tag(),'Week 10');go(1).click();go(1).click();assert.equal(tag(),'Week 12');assert.deepEqual(p.errs,[]);
+});

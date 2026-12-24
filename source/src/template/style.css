@@ -120,6 +120,8 @@ input[type=tel]{display:block;width:100%;max-width:100%;min-width:0;min-height:5
 .sh-box{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card);border-radius:26px 26px 0 0;padding:18px 18px calc(26px + env(safe-area-inset-bottom,0px))}
 .sh-h{display:flex;justify-content:space-between;align-items:center}.sh-h h2{margin:0}
 .rw{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}.rw small{display:block;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.gtk details{margin-top:4px}.gtk p+details{margin-top:8px;border-top:1px solid var(--line)}.gtk summary{font-weight:800;font-size:14px;min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--rose)}.gtk ul{margin:0 0 4px;padding-left:18px}.gtk li{font-size:15px;line-height:1.5;margin-bottom:8px}
+.gtk{margin-top:14px;padding:12px 14px;background:var(--card);border-left:5px solid var(--mint);border-radius:14px}.gtk h3{margin:0 0 4px;font:800 14px ui-rounded,system-ui,sans-serif}.gtk p{font-size:15px;line-height:1.5}.gtk p+p{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .refl{margin-top:6px;font:italic 16px/1.5 ui-serif,Georgia,serif}
 .pg.on.fr{animation:inR .28s ease}.pg.on.fl{animation:inL .28s ease}
 @keyframes inR{from{opacity:0;transform:translateX(28px)}}@keyframes inL{from{opacity:0;transform:translateX(-28px)}}

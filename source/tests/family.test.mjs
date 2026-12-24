@@ -4,7 +4,7 @@ const data={meta:{due:iso(inDays(151)),src:'x',u:9},A:[{id:1,n:'Anatomy scan',d:
 await createHousehold(env,data);
 const fam=(q,pre)=>open('family',{api:true,env,url:'https://x.test/family/'+q,pre});
 test('each family member sees only what their link allows',async()=>{
-  const g=fam('?t='+A);await tick(300);assert.equal(g.q('#hi').textContent,'Hello, Grandma Sue 💛');assert.equal(g.q('#wk').textContent,'Week 18');assert.equal(g.qa('.ai').length,0);assert.match(g.q('#refl').textContent,/Scans and appointments/);assert.deepEqual(g.errs,[]);
+  const g=fam('?t='+A);await tick(300);assert.equal(g.q('#hi').textContent,'Hello, Grandma Sue 💛');assert.equal(g.q('#wk').textContent,'Week 18');assert.equal(g.qa('.ai').length,0);assert.match(g.q('#refl').textContent,/text before a scan is a gift/);assert.deepEqual(g.errs,[]);
   const a=fam('?t='+B);await tick(300);assert.deepEqual(a.qa('h2.sec').map(x=>x.textContent),['Upcoming appointments','Care team','Clinics']);assert.equal(a.qa('.ab2.map').length,2);assert.ok(!a.d.body.textContent.includes('555'));assert.match(a.q('#refl').textContent,/Scan season/);
 });
 test('future weeks are sealed for family too',async()=>{const g=fam('?t='+A);await tick(300);for(let i=0;i<4;i++)g.q('#nxt').click();assert.match(g.q('#size').textContent,/surprise/);assert.equal(g.q('#refl').textContent,'')});

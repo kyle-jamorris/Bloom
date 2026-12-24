@@ -9,7 +9,7 @@ const XORG={
   belly:'<path d="M-9 -11C-9 0 -17 2 -12 8C-5 13 7 9 7 -2C7 -8 1 -7 -2 -11Z" fill="#F2A65E"/><path d="M-10 14Q0 8 9 14T-4 20" fill="none" stroke="#D9803A" stroke-width="3.600" stroke-linecap="round"/>'};
 function explore(el,o){
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),items=o.items||[],by=Object.fromEntries(items.map(i=>[i.id,i]));
-  let w=o.week,mode='new',sys='',sel=null,before=false;
+  const max=Math.min(40,o.max||o.week);let w=o.week,mode='new',sys='',sel=null,before=false;
   const upTo=()=>items.filter(i=>i.week<=w),newest=()=>{const u=upTo();if(!u.length)return[];const m=Math.max(...u.map(i=>i.week));return u.filter(i=>i.week===m)};
   const latest=l=>{const m={};l.slice().sort((a,b)=>a.week-b.week).forEach(i=>m[i.spot]=i);return Object.values(m)};
   const systems=()=>XSYS.filter(s=>upTo().some(i=>i.system===s));
@@ -17,7 +17,7 @@ function explore(el,o){
   const chain=i=>{const c=[];let p=i;while(p&&p.follows&&by[p.follows]&&c.length<9){p=by[p.follows];c.push(p)}return c};
   const prevStage=()=>{let q=w-1;while(q>2&&STAGE(q)===STAGE(w))q--;return q>=2?q:null};
   el.classList.add('xp');
-  el.innerHTML='<div class="xp-pic"><div class="xp-art"></div><svg class="xp-lines" viewBox="0 0 100 100" aria-hidden="true"></svg><div class="xp-dots"></div><p class="xp-tag"></p></div><div class="xp-tabs" role="group" aria-label="What to show"><button type="button" data-m="new"></button><button type="button" data-m="all"></button><button type="button" data-m="before"></button></div><div class="xp-sys"></div><div class="xp-card" aria-live="polite"></div>';
+  el.innerHTML='<div class="xp-pic"><div class="xp-art"></div><svg class="xp-lines" viewBox="0 0 100 100" aria-hidden="true"></svg><div class="xp-dots"></div></div><div class="xp-wk"><button type="button" data-go="-1"></button><b class="xp-tag" aria-live="polite"></b><button type="button" data-go="1"></button></div><div class="xp-tabs" role="group" aria-label="What to show"><button type="button" data-m="new"></button><button type="button" data-m="all"></button><button type="button" data-m="before"></button></div><div class="xp-sys"></div><div class="xp-card" aria-live="polite"></div>';
   const $=s=>el.querySelector(s),art=$('.xp-art'),dots=$('.xp-dots'),lines=$('.xp-lines'),card=$('.xp-card'),tag=$('.xp-tag');
   const view=q=>q<5?200:Math.min(236,240*Math.min(1,FILL(q)*1.1));
   function pic(){
@@ -31,7 +31,7 @@ function explore(el,o){
     at.forEach(d=>{const r=Math.hypot(d.x-50,d.y-50);if(r>43){d.x=50+(d.x-50)*43/r;d.y=50+(d.y-50)*43/r}});
     lines.innerHTML=at.filter(d=>Math.hypot(d.x-d.ax,d.y-d.ay)>3).map(d=>`<path d="M${d.x} ${d.y}L${d.ax} ${d.ay}"/><circle cx="${d.ax}" cy="${d.ay}" r="1"/>`).join('');
     dots.innerHTML=at.map(d=>`<button type="button" class="${mode==='new'?'n':'o'}" data-i="${esc(d.i.id)}" aria-pressed="${sel===d.i}" aria-label="${esc(d.i.title)}" style="left:${d.x}%;top:${d.y}%"><span></span></button>`).join('');
-    tag.textContent=before?'Week '+q:'Week '+w;
+    tag.textContent='Week '+q;const[b1,b2]=el.querySelectorAll('[data-go]');b1.textContent='‹ Week '+(w-1);b2.textContent='Week '+(w+1)+' ›';b1.style.visibility=w>2?'':'hidden';b2.style.visibility=w<max?'':'hidden';
   }
   function controls(){
     const n=newest(),nw=n[0]?n[0].week:w,tb=[...el.querySelectorAll('[data-m]')];
@@ -47,8 +47,11 @@ function explore(el,o){
     card.innerHTML=`<h3>${esc(sel.title)}</h3><p class="xp-meta">${esc(sel.system)}${mode==='all'||sel.week!==w?' · since week '+sel.week:''}${o.review&&sel.confidence!=='sourced'?' · <b>Nurse to confirm</b>':''}</p><p class="xp-what">${esc(sel.what)}</p><p>${esc(sel.how)}</p><p>${esc(sel.why)}</p>${c.length?`<details><summary>How it got here</summary>${c.map(p=>`<p><b>Week ${p.week}. ${esc(p.title)}</b><br>${esc(p.what)}</p>`).join('')}</details>`:''}<div class="xp-go">${L.length>1?`<button type="button" data-step="-1" aria-label="Previous">‹</button><span>${n+1} of ${L.length}</span><button type="button" data-step="1" aria-label="Next">›</button>`:''}${/^https:\/\//.test(sel.source||'')?`<a href="${esc(sel.source)}" target="_blank" rel="noopener">Where this comes from</a>`:''}</div>`;
   }
   function draw(){controls();words();pic()}
+  const turn=n=>{const v=w+n;if(v<2||v>max)return;w=v;before=false;sel=null;draw();if(o.onWeek)o.onWeek(w)};
+  let tx=null;$('.xp-pic').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});$('.xp-pic').addEventListener('touchend',e=>{if(tx==null)return;const d=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(d)>45)turn(d<0?1:-1)});
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!el.contains(b))return;
-    if(b.dataset.m){if(b.dataset.m==='before')before=!before;else{before=false;mode=b.dataset.m;if(mode==='all'){const s=systems();if(!s.includes(sys))sys=sel&&s.includes(sel.system)?sel.system:s[0]}sel=null}draw()}
+    if(b.dataset.go)turn(+b.dataset.go);
+    else if(b.dataset.m){if(b.dataset.m==='before')before=!before;else{before=false;mode=b.dataset.m;if(mode==='all'){const s=systems();if(!s.includes(sys))sys=sel&&s.includes(sel.system)?sel.system:s[0]}sel=null}draw()}
     else if(b.dataset.sys){sys=b.dataset.sys;sel=null;draw()}
     else if(b.dataset.i){sel=by[b.dataset.i];draw();const f=dots.querySelector('[aria-pressed="true"]');if(f)f.focus({preventScroll:true})}
     else if(b.dataset.step){const L=list();sel=L[(L.indexOf(sel)+ +b.dataset.step+L.length)%L.length];draw()}});
@@ -57,8 +60,8 @@ function explore(el,o){
 }
 const closeLook=()=>{document.querySelectorAll('#look,#bk').forEach(x=>x.remove());document.body.style.overflow=''};
 /* the full-screen version the app opens */
-function openLook(w){
+function openLook(w,max){
   const box=document.createElement('div');box.className='look';box.id='look';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Look closer at week '+w);
   box.innerHTML='<div class="look-in"><div class="look-h"><h2>Look closer</h2><button class="link" id="lookx">Close</button></div><div id="lookb"></div><p class="soft small look-f">Drawings are illustrations, and every baby grows at their own pace. This isn’t medical advice.</p></div>';
   const back=document.activeElement,shut=()=>{box.remove();document.removeEventListener('keydown',esc);document.body.style.overflow='';if(back&&back.focus)back.focus()},esc=e=>{if(e.key==='Escape')shut()};
-  document.body.appendChild(box);document.body.style.overflow='hidden';explore(box.querySelector('#lookb'),{week:w,items:XP});box.querySelector('#lookx').onclick=shut;box.querySelector('#lookx').focus();document.addEventListener('keydown',esc)}
+  document.body.appendChild(box);document.body.style.overflow='hidden';explore(box.querySelector('#lookb'),{week:w,max,items:XP});box.querySelector('#lookx').onclick=shut;box.querySelector('#lookx').focus();document.addEventListener('keydown',esc)}

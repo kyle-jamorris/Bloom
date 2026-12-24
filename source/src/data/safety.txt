@@ -1,0 +1,22 @@
+# Safety notes, shown to mom and dad in the "Good to know" box:  week | note
+# Each note shows in its own week. A week can have none, one or two. Keep the weeks in order.
+# A note that starts with a range, such as 9-40, also stays in the "When to call" list until the last of those weeks.
+2 | Keep taking your prenatal vitamin with folic acid, and keep any medicines your clinic gave you unless they tell you to stop.
+4 | Skip alcohol and smoking, and check with your provider before taking any medicine, supplement or herb.
+5-19 | A little spotting can be normal. If you have heavier bleeding, strong belly pain or feel faint, get care right away.
+6 | Morning sickness is common. If you can’t keep fluids down for 8 hours or food for a day, call your provider.
+7 | Skip raw or undercooked meat, fish and eggs, and unpasteurized milk and cheese. Heat deli meat until it’s steaming.
+9-40 | Call your provider if you have a fever of 100.4°F (38°C) or higher.
+14-40 | If sadness or worry won’t lift, or scary thoughts come, tell your provider today. Help is there and it works.
+20-40 | From now on, call right away for a headache that won’t go away, changes in your vision, sudden swelling in your face or hands, or strong belly pain.
+23-36 | Before 37 weeks, regular tightenings, leaking fluid or bleeding mean call right away, even if you’re not sure.
+24 | If you haven’t felt baby move by now, let your provider know so they can check in on you both.
+26 | Pain, swelling or redness in one leg is different from a cramp. Call your provider the same day.
+27 | Ask which vaccines you need before birth, such as whooping cough, flu and RSV.
+28-40 | You know baby’s pattern best. If baby moves less than usual or stops moving, call your provider right away and don’t wait until tomorrow.
+28 | If your blood type is Rh negative, ask about the shot that is usually given around now.
+30-40 | Being a little short of breath is common. Sudden trouble breathing, chest pain or a racing heart needs care right away.
+36 | If baby is still bottom-down or sideways, ask your provider about your options this week.
+37-40 | If your water breaks, you’re bleeding, or baby is moving less, call right away, even if contractions haven’t started.
+40 | If your due date passes, keep watching baby’s movements and ask about extra checkups and what happens at 41 weeks.
+40 | After birth, watch for warning signs too, such as heavy bleeding, a bad headache, chest pain or thoughts of harming yourself. They can show up for a full year.

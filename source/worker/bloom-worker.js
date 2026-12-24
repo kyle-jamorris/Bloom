@@ -21,11 +21,12 @@ function clean(d){
 const live=d=>d.inv.filter(i=>i&&!i.del&&typeof i.tok==='string'&&i.tok.length>=16).map(i=>[i.tok,i.id]);
 
 // ---------- Notification wording (generated from src/data by build.mjs) ----------
-const NAMES={"2":"pinpoint","3":"pinpoint","4":"poppy seed","5":"apple seed","6":"lentil","7":"blueberry","8":"kidney bean","9":"grape","10":"kumquat","11":"strawberry","12":"lime","13":"peach","14":"lemon","15":"apple","16":"avocado","17":"pear","18":"bell pepper","19":"tomato","20":"carrot","21":"pomegranate","22":"mango","23":"grapefruit","24":"ear of corn","25":"cauliflower","26":"head of lettuce","27":"broccoli","28":"eggplant","29":"butternut squash","30":"cabbage","31":"coconut","32":"spaghetti squash","33":"pineapple","34":"cantaloupe","35":"honeydew","36":"romaine lettuce","37":"leek","38":"pumpkin","39":"mini watermelon","40":"watermelon"};
-const MSN={"3":"Implantation","6":"Heartbeat","8":"Fingers and toes","10":"Organs in place","12":"Makes a fist","16":"Hears your voice","18":"Yawns and hiccups","20":"Halfway!","24":"Lungs branching","26":"Eyes opening","28":"Blinks and dreams","32":"Practices breathing","36":"Dropping low","40":"Meet baby"};
-const art=n=>(/^[aeiou]/i.test(n)?'an ':'a ')+n;
+const NAMES={"2":"pinpoint","3":"pinpoint","4":"poppy seed","5":"sesame seed","6":"lentil","7":"blueberry","8":"kidney bean","9":"grape","10":"kumquat","11":"strawberry","12":"lime","13":"peach","14":"lemon","15":"apple","16":"avocado","17":"bell pepper","18":"mango","19":"sweet potato","20":"cucumber","21":"ear of corn","22":"romaine lettuce","23":"eggplant","24":"bunch of broccoli","25":"cauliflower","26":"bunch of celery","27":"bunch of bananas","28":"cabbage","29":"butternut squash","30":"pineapple","31":"papaya","32":"spaghetti squash","33":"pie pumpkin","34":"cantaloupe","35":"honeydew","36":"canary melon","37":"mini watermelon","38":"pumpkin","39":"Hubbard squash","40":"watermelon"};
+const MSN={"3":"Implantation","6":"Heartbeat","8":"Fingers and toes","10":"Officially a fetus","12":"Makes a fist","16":"First sounds","18":"Yawns and hiccups","20":"Halfway!","24":"Tiny air sacs","26":"Eyes opening","28":"Filling out","32":"Heading down","36":"Getting into position","40":"Due week"};
+const LEADS={"romaine lettuce":"a head of"},lead=n=>LEADS[n]||(/^[aeiou]/i.test(n)?'an':'a');
+const art=n=>lead(n)+' '+n;
 function weekMsg(role,w){
-  const n=NAMES[w]||'a little one',m=MSN[w],ms=m?` Milestone: ${m}.`:'';
+  const n=NAMES[w]||'little one',m=MSN[w],ms=m?` Milestone: ${m}${/[.!?]$/.test(m)?'':'.'}`:'';
   return role==='dad'
     ?{title:`Week ${w} is here 💙`,body:`Baby is about the size of ${art(n)}.${ms} Tap to see how you can help this week.`,tag:'week-'+w}
     :{title:`Week ${w} just unlocked 🌸`,body:`Baby is about the size of ${art(n)}.${ms} Tap to see what’s new.`,tag:'week-'+w};

@@ -19,13 +19,16 @@ const write=(rel,data)=>{const p=path.join(OUT,rel);fs.mkdirSync(path.dirname(p)
 const copy=(from,rel)=>{const p=path.join(OUT,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.copyFileSync(SRC(from),p)};
 fs.rmSync(OUT,{recursive:true,force:true});
 const hero=rd('shared/hero.html');
+const XP=JSON.parse(rd('data/explore.json'));
+for(const i of XP)if(!(i.week>=2&&i.week<=40&&i.title&&i.what&&i.how&&i.why))throw new Error('explore.json: something is missing in '+i.id);
+const XJS=rd('shared/lamb.js')+rd('shared/explore.js')+'const XP='+J(XP).replace(/</g,'\\u003c')+';\n';
 // ---- mom and dad ----
 for(const name of ['mom','dad']){
   const r=JSON.parse(rd(`roles/${name}.json`)),th=r.theme;
   const journey=rd('shared/journey.js');
   const js=sub(rd('template/parent.js'),{HERO:hero,JOURNEY:journey,KICK_HTML:rd(`roles/${name}.kick.html`),KICK_JS:rd(`roles/${name}.kick.js`),SETUP_EMOJI:r.setupEmoji,SETUP_INTRO:r.setupIntro,CONGRATS:r.congrats,GREETING:r.greeting,PRACTICAL_TITLE:r.practicalTitle,APPT_PLACEHOLDER:r.apptPlaceholder,PK:r.pk,ROLE:r.dir});
   const head=sub(rd('template/parent.head.html'),{APPLE_TITLE:r.appleTitle,TITLE:r.title,T_bg:th.bg});
-  const html=head+'<style>\n'+theme(rd('template/style.css'),th)+rd('shared/reveal.css')+'</style></head><body><main id="app"></main>\n<script src="../config.js"></script>\n<script>\n'+dataJs({tips:r.tips,messages:r.messages})+rd('shared/lib.js')+rd('shared/reveal.js')+js+'</script></body></html>\n';
+  const html=head+'<style>\n'+theme(rd('template/style.css'),th)+rd('shared/reveal.css')+rd('shared/explore.css')+'</style></head><body><main id="app"></main>\n<script src="../config.js"></script>\n<script>\n'+dataJs({tips:r.tips,messages:r.messages})+rd('shared/lib.js')+rd('shared/reveal.js')+XJS+js+'</script></body></html>\n';
   write(`${r.dir}/index.html`,html);
   write(`${r.dir}/manifest.json`,J({name:r.manifestName,short_name:r.manifestName,start_url:'./',scope:'./',display:'standalone',background_color:th.bg,theme_color:th.rose,icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]}));
   for(const f of fs.readdirSync(SRC(`assets/${r.dir}`)))copy(`assets/${r.dir}/${f}`,`${r.dir}/${f}`);
@@ -36,7 +39,7 @@ for(const name of ['mom','dad']){
  const banks=`const RFG=${J(byWeek('messages/grandparent.txt','grandparent'))},RFF=${J(byWeek('messages/friends.txt','friends'))};`;
  const js=sub(rd('template/family.js'),{HERO_JSON:J(hero),FAMILY_BANKS:banks,JOURNEY:journey,PK:r.pk});
  const head=sub(rd('template/family.head.html'),{T_bg:th.bg});
- write('family/index.html',head+'<style>\n'+theme(rd('template/style.css'),th)+rd('template/family.extra.css')+rd('shared/reveal.css')+'</style></head><body><main id="app"></main>\n<script>\n\n'+dataJs({tips:null,messages:null})+rd('shared/lib.js')+rd('shared/reveal.js')+js+'</script></body></html>\n');
+ write('family/index.html',head+'<style>\n'+theme(rd('template/style.css'),th)+rd('template/family.extra.css')+rd('shared/reveal.css')+rd('shared/explore.css')+'</style></head><body><main id="app"></main>\n<script>\n\n'+dataJs({tips:null,messages:null})+rd('shared/lib.js')+rd('shared/reveal.js')+XJS+js+'</script></body></html>\n');
  for(const f of fs.readdirSync(SRC('assets/family')))copy(`assets/family/${f}`,`family/${f}`);
 }
 copy('assets/index.html','index.html');copy('assets/config.js','config.js');

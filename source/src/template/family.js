@@ -9,7 +9,7 @@ function installBanner(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)
   if(!ios||sa||store.get(FK+'-nobanner'))return '';return '<div class="nudge" id="inst"><b>Keep this on your Home Screen</b><span>Tap the Share button '+sv('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>').replace('<svg ','<svg style="width:18px;height:18px;vertical-align:-3px" ')+' at the bottom of Safari, then choose “Add to Home Screen.”</span><button class="ab2" id="instx">Got it</button></div>'}
 function gift(v){const g=v.g;if(!g)return '';return '<div class="gift"><h2>'+(g.done?'It’s a '+g.sex+'!':'A little game for you')+'</h2><p>'+(g.done?'Now you know our news.':'Help the lamb knit a blanket for baby. It takes about a minute.')+'</p><button class="btn" id="gplay">'+(g.done?'Play it again':'Play')+'</button></div>'}
 function playG(){openReveal({who:'friend',answer:async()=>{const r=await fetch(API+'/v/'+tok+'/answer',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});if(!r.ok)throw new Error(r.status);return (await r.json()).sex}},load)}
-function msg(t,x){app.innerHTML='<div class="intro"><span class="fruit">🌸</span><h1>Bloom</h1><p class="soft" style="margin-top:8px">'+t+'</p></div>'+(x||'')}
+function msg(t,x){app.innerHTML='<div class="intro"><span class="fruit">🌸</span><h1>Knit Together</h1><p class="soft" style="margin-top:8px">'+t+'</p></div>'+(x||'')}
 function extra(v){
   let h='';const cl=id=>(v.clinics||[]).find(x=>x.id===+id),pv=id=>(v.team||[]).find(x=>x.id===+id),dn=a=>Math.round((parse(a.d)-today())/DAY);
   if(v.appts){const up=v.appts.filter(a=>a.d&&dn(a)>=0).sort((x,y)=>(x.d+x.t).localeCompare(y.d+y.t));
@@ -21,9 +21,10 @@ function render(v){
   V=v;due=parse(v.due);
   const left=Math.round((due-today())/DAY),g=Math.max(0,280-left),wk=Math.min(40,Math.floor(g/7)),dd=g%7,RF=v.role==='Grandparent'?RFG:RFF;
   if(!view)view=Math.max(2,wk);
-  app.innerHTML='<h1 class="gr">Hello, '+esc(v.name)+' 💛</h1>'+gift(v)+installBanner()+HERO+'<div class="card dev"><div class="bb" id="baby"></div><div><h2>What’s happening</h2><p id="dev"></p></div></div><div class="card mom"><div class="rw" style="border:0;margin:0;padding:0"><small>A quiet word for you</small><p class="refl" id="refl"></p></div></div>'+extra(v)+'<footer>Shared with you by the baby’s parents. Bloom is a family keepsake, not medical advice.</footer>';
+  app.innerHTML=(v.g||installBanner()?'<div id="gift">'+gift(v)+installBanner()+'</div>':'')+HERO+'<div class="card dev"><button class="bb tap" id="baby" aria-label="Look closer at baby"></button><div><h2>What’s happening</h2><p id="dev"></p></div></div><div class="card mom"><div class="rw" style="border:0;margin:0;padding:0"><small>A quiet word for you</small><p class="refl" id="refl"></p></div></div>'+extra(v)+'<footer>Shared with you by the baby’s parents. Knit Together is a family keepsake, not medical advice.</footer>';
   if($('#gplay'))$('#gplay').onclick=playG;
   if($('#instx'))$('#instx').onclick=()=>{store.set(FK+'-nobanner','1');$('#inst').remove()};
+  $('#hi').textContent='Hello, '+v.name+' 💛';
   @@JOURNEY@@
   upd();
 }

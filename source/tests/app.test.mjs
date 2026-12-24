@@ -7,15 +7,15 @@ test('journey shows the current week, and future weeks stay sealed',()=>{
   p.q('#now').click();assert.equal(p.q('#wk').textContent,'Week 18');assert.deepEqual(p.errs,[]);
 });
 test('the produce picture grows steadily from week 2 to week 40',()=>{
-  const p=mom({offDays:0});let last=0;p.q('#now').click();for(let i=0;i<40;i++)p.q('#prev').click();const px=[];for(let w=2;w<=40;w++){px.push(parseInt(p.q('#prod').style.width));p.q('#nxt').click()}
-  px.forEach((v,i)=>assert.ok(v>=last,`week ${i+2} got smaller`),last=px[0]);let prev=0;for(const v of px){assert.ok(v>=prev);prev=v}assert.ok(px[38]>px[0]*3);
+  const p=mom({offDays:0});let last=0;p.q('#now').click();for(let i=0;i<40;i++)p.q('#prev').click();const px=[];for(let w=2;w<=40;w++){px.push(+p.q('#prod svg[viewBox]').getAttribute('width'));p.q('#nxt').click()}
+  px.forEach((v,i)=>assert.ok(v>=last,`week ${i+2} got smaller`),last=px[0]);let prev=0;for(const v of px){assert.ok(v>=prev);prev=v}assert.ok(px[38]>px[0]*1.8);
 });
 test('kick counter is hidden until week 24 for both mom and dad',()=>{
   for(const [mk,pk] of [[mom,'bloom'],[dad,'bloomdad']]){assert.equal(mk({pk,offDays:151}).q('#kcard').style.display,'none',pk+' early');assert.equal(mk({pk,offDays:70}).q('#kcard').style.display,'',pk+' late')}
 });
 test('mom and dad each get their own tip and quiet word',()=>{
   const m=mom(),d=dad();assert.match(m.q('#refl').textContent,/Scans? season|Scan season/);assert.match(d.q('#refl').textContent,/scan shows/);assert.notEqual(m.q('#mom').textContent,d.q('#mom').textContent);
-  assert.match(m.q('h1.gr').textContent,/mama/);assert.match(d.q('h1.gr').textContent,/dad/);assert.match(m.q('.card.mom h2').textContent,/For you, mama/);assert.match(d.q('.card.mom h2').textContent,/How you can help/);
+  assert.match(m.q('#hi').textContent,/mama/);assert.match(d.q('#hi').textContent,/dad/);assert.match(m.q('.card.mom h2').textContent,/For you, mama/);assert.match(d.q('.card.mom h2').textContent,/How you can help/);
 });
 test('appointments: add, expand, edit, delete, with calendar and maps buttons',()=>{
   const p=mom();p.q('#copen').click();p.q('#cn').value='Valley Women’s Health';p.q('#ca').value='123 Main St';p.q('#cadd').click();

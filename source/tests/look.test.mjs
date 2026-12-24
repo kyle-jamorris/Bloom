@@ -1,0 +1,26 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {open,root} from './helpers.mjs';
+const XP=JSON.parse(fs.readFileSync(path.join(root,'src/data/explore.json'),'utf8')),at=w=>open('mom',{pk:'bloom',offDays:280-7*w});
+test('look closer: opens from the baby, explains this week, and never shows a later week',()=>{
+  for(const w of [2,5,9,12,20,28,40]){
+    const p=at(w);p.q('#baby').click();assert.ok(p.q('#look'),'week '+w);
+    const seen=()=>p.qa('#look [data-i]').map(b=>XP.find(i=>i.id===b.dataset.i).week);
+    assert.ok(seen().length>0&&seen().every(x=>x<=w));p.q('#look [data-m="all"]').click();
+    for(let k=0;k<p.qa('#look [data-sys]').length;k++){p.qa('#look [data-sys]')[k].click();assert.ok(seen().every(x=>x<=w),'week '+w)}
+    p.q('#lookx').click();assert.ok(!p.q('#look'));assert.deepEqual(p.errs,[]);
+  }
+});
+test('look closer: a sealed week can’t be opened',()=>{const p=at(10);p.q('#nxt').click();assert.ok(p.q('#baby').disabled);p.q('#baby').click();assert.ok(!p.q('#look'))});
+test('look closer: every item is complete, links to a real https source, and never mentions the baby’s sex',()=>{
+  assert.equal(new Set(XP.map(i=>i.id)).size,XP.length);
+  for(const i of XP){assert.match(i.source,/^https:\/\//,i.id);assert.doesNotMatch([i.title,i.what,i.how,i.why].join(' '),/\b(boy|girl|he|she|his|her|him)\b/i,i.id);if(i.follows)assert.ok(XP.find(x=>x.id===i.follows).week<i.week,i.id)}
+  for(let w=2;w<40;w++)assert.ok(XP.some(i=>i.week===w||i.week===w+1),'gap at '+w);
+});
+test('blanket: one square per week so far, tapping one goes there, and it’s finished at week 40',()=>{
+  const p=at(16);p.q('#allb').click();assert.equal(p.qa('#bk [data-w]').length,15);assert.match(p.q('#bk h2').textContent,/so far/);
+  p.q('#bk [data-w="7"]').dispatchEvent(new p.w.Event('click',{bubbles:true}));assert.ok(!p.q('#bk'));assert.equal(p.q('#wk').textContent,'Week 7');
+  p.q('#sqs [data-w="9"]').dispatchEvent(new p.w.Event('click',{bubbles:true}));assert.equal(p.q('#wk').textContent,'Week 9');assert.deepEqual(p.errs,[]);
+  const e=at(40);e.q('#allb').click();assert.equal(e.qa('#bk [data-w]').length,39);assert.match(e.q('#bk h2').textContent,/finished/);
+});
+test('the app calls itself Knit Together, and saved-data names are unchanged',()=>{
+  for(const n of ['mom','dad','family']){const p=open(n,n==='family'?{}:{pk:n==='mom'?'bloom':'bloomdad',offDays:150});assert.match(p.d.title,/Knit Together/);assert.doesNotMatch(p.d.body.textContent.replace(/<script[\s\S]*/,''),/Bloom doesn|open Bloom/)}
+});

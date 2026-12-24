@@ -29,7 +29,7 @@ const time12=t=>{if(!/^\d\d:\d\d$/.test(t||''))return '';const h=+t.slice(0,2);r
 function apptMsg(a,d){
   const p=d.P.find(x=>x&&!x.del&&String(x.id)===String(a.p)),c=d.C.find(x=>x&&!x.del&&String(x.id)===String(a.c));
   const bits=[time12(a.t),p&&('with '+str(p.name,60)),c&&('at '+str(c.name,80))].filter(Boolean).join(' ');
-  return{title:'Tomorrow: '+str(a.n,60),body:bits||'Tap to open Bloom.',tag:'appt-'+a.id};
+  return{title:'Tomorrow: '+str(a.n,60),body:bits||'Tap to open Knit Together.',tag:'appt-'+a.id};
 }
 
 // ---------- Dates in each phone's own time zone ----------
@@ -178,7 +178,7 @@ async fetch(req,env){
           else{
             g.sent=nowMs(env);
             const subs=((await K.get('n:'+hid,'json'))||{subs:[]}).subs.filter(s=>s.role!==g.by);
-            for(const s of subs){try{const st=await sendPush(env,s,{title:'You have a surprise 🎁',body:'Open Bloom. Somebody made you a little game.',tag:'reveal'});if(st>=200&&st<300)push++}catch(e){}}
+            for(const s of subs){try{const st=await sendPush(env,s,{title:'You have a surprise 🎁',body:'Open Knit Together. Somebody made you a little game.',tag:'reveal'});if(st>=200&&st<300)push++}catch(e){}}
           }
         }else{
           if(!played)return J({error:'partner first'},409);
@@ -220,7 +220,7 @@ async fetch(req,env){
         const b=await body(),id=b.endpoint?(await sha(str(b.endpoint,800))).slice(0,16):null,keep=[],results=[];
         for(const s of subs){
           if(id&&s.id!==id){keep.push(s);continue}
-          let st=0;try{st=await sendPush(env,s,{title:'Bloom test 🎉',body:'Notifications are working on this phone.',tag:'test'})}catch(e){}
+          let st=0;try{st=await sendPush(env,s,{title:'Knit Together test 🎉',body:'Notifications are working on this phone.',tag:'test'})}catch(e){}
           results.push(st);if(st!==404&&st!==410)keep.push(s);
         }
         if(keep.length!==subs.length)await saveSubs(K,hid,keep);

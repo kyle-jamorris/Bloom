@@ -33,7 +33,7 @@ test('a test push is properly encrypted and signed, and decrypts to the right me
   const c=pushCatcher();try{
     const [s,j]=await call(env,'POST','/n/'+hid+'/test',{endpoint:sub.endpoint},ek);assert.equal(s,200);assert.equal(j.sent,1);
     const p=c.sent[0];assert.equal(p.url,sub.endpoint);assert.equal(p.headers['Content-Encoding'],'aes128gcm');assert.ok(+p.headers.TTL>0);
-    assert.deepEqual(sub.decrypt(p.body),{title:'Bloom test 🎉',body:'Notifications are working on this phone.',tag:'test'});
+    assert.deepEqual(sub.decrypt(p.body),{title:'Knit Together test 🎉',body:'Notifications are working on this phone.',tag:'test'});
     // VAPID: a valid ES256 token for this push service, signed by the key the app was given
     const m=p.headers.Authorization.match(/^vapid t=([\w-]+)\.([\w-]+)\.([\w-]+), k=([\w-]+)$/);assert.ok(m,'vapid header shape');
     const [,h,b,sig,k]=m,{key}=(await call(env,'GET','/k'))[1];assert.equal(k,key);

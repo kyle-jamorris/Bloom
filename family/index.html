@@ -752,7 +752,7 @@ async function checkNote(){if(checked||noteState()!=='on')return;checked=true;
   try{const sub=await (await reg()).pushManager.getSubscription();if(!sub||await putNote(sub)===409){setNote(0);rNote()}}catch(e){}}
 function gift(v){const g=v.g;if(!g)return '';return '<div class="gift"><h2>'+(g.done?'It’s a '+g.sex+'!':'A little game for you')+'</h2><p>'+(g.done?'Now you know our news.':'Help the lamb knit a blanket for baby. It takes about a minute.')+'</p><button class="btn" id="gplay">'+(g.done?'Play it again':'Play')+'</button></div>'}
 function playG(){openReveal({who:'friend',answer:async()=>{const r=await fetch(API+'/v/'+tok+'/answer',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});if(!r.ok)throw new Error(r.status);return (await r.json()).sex}},load)}
-function msg(t,x){app.innerHTML='<div class="intro"><span class="fruit">🌸</span><h1>Knit Together</h1><p class="soft" style="margin-top:8px">'+t+'</p></div>'+(x||'')}
+function msg(t,x){app.innerHTML='<div class="intro"><span class="fruit">🐑</span><h1>Knit Together</h1><p class="soft" style="margin-top:8px">'+t+'</p></div>'+(x||'')}
 // The same plain page for every link that isn't in use, whatever the reason, so it gives nothing away. Wording is in src/messages/paused.txt.
 function quiet(){closeReveal();closeLook();view=0;store.set(FK+'-seen','');app.innerHTML='<div class="intro"><h1>'+REST.restTitle+'</h1><p style="margin-top:12px">'+REST.restBody+'</p><p class="soft small" style="margin-top:28px">'+REST.restLink+'</p></div>'}
 function extra(v){

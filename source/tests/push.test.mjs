@@ -52,7 +52,7 @@ test('weekly notice: once per new week, not before 9am local time, worded for mo
     await runAt(env,new Date('2026-12-02T08:30:00-07:00'));assert.equal(c.sent.length,0,'too early in Phoenix');
     await runAt(env,new Date('2026-12-02T09:05:00-07:00'));assert.equal(c.sent.length,2);
     const m=mom.decrypt(c.sent.find(x=>x.url===mom.endpoint).body),dd=dad.decrypt(c.sent.find(x=>x.url===dad.endpoint).body);
-    assert.equal(m.title,'Week 20 just unlocked 🌸');assert.match(m.body,/size of a cucumber\. Milestone: Halfway! Tap/);assert.equal(dd.title,'Week 20 is here 💙');assert.match(dd.body,/how you can help/);
+    assert.equal(m.title,'Week 20 just unlocked 🐑');assert.match(m.body,/size of a cucumber\. Milestone: Halfway! Tap/);assert.equal(dd.title,'Week 20 is here 💙');assert.match(dd.body,/how you can help/);
     await runAt(env,new Date('2026-12-02T10:05:00-07:00'));await runAt(env,new Date('2026-12-05T10:05:00-07:00'));assert.equal(c.sent.length,2,'no repeats within the week');
     await runAt(env,new Date('2026-12-09T09:30:00-07:00'));assert.equal(c.sent.length,4);assert.equal(mom.decrypt(c.sent[2].body).title.startsWith('Week 21'),true);
   }finally{c.restore()}
@@ -110,7 +110,7 @@ test('the weekly notice reads as good English in every week, for mom and dad',as
   await call(env,'PUT','/n/'+hid,{sub:mom,role:'mom',tz:'America/Phoenix',prefs:{w:1,a:0},cw:2},ek);await call(env,'PUT','/n/'+hid,{sub:dad,role:'dad',tz:'America/Phoenix',prefs:{w:1,a:0},cw:2},ek);
   const c=pushCatcher(),said={};try{for(let w=3;w<=40;w++){c.sent.length=0;await runAt(env,new Date(+new Date(start+'T10:00:00-07:00')+(w-3)*6048e5));
     assert.equal(c.sent.length,2,'week '+w);
-    for(const[sub,title,end]of[[mom,`Week ${w} just unlocked 🌸`,'Tap to see what’s new.'],[dad,`Week ${w} is here 💙`,'Tap to see how you can help this week.']]){
+    for(const[sub,title,end]of[[mom,`Week ${w} just unlocked 🐑`,'Tap to see what’s new.'],[dad,`Week ${w} is here 💙`,'Tap to see how you can help this week.']]){
       const m=sub.decrypt(c.sent.find(x=>x.url===sub.endpoint).body),name=fruit[w][1];assert.equal(m.title,title);
       const phrase=m.body.match(/^Baby is about the size of ((an?|a head of) [\w ]+)\. (Milestone: ([^.!]+)([.!]) )?(Tap .+)$/);assert.ok(phrase,m.body);
       assert.ok(phrase[1].endsWith(' '+name),m.body);assert.equal(phrase[2]==='an',/^[aeiou]/i.test(name),m.body);assert.equal(phrase[6],end);
@@ -124,8 +124,8 @@ test('the week is spread out: the new week, something growing on day four, a qui
   for(const[role,prefs]of[['mom',{w:1,a:1,g:1,q:1}],['dad',{w:0,a:1,g:0,q:1}],['mom',{w:1,a:1}]]){const s=await fakeSubscription();P.push(s);env.TEST_NOW=String(+new Date('2026-12-01T12:00:00-07:00'));await call(env,'PUT','/n/'+hid,{sub:s,role,tz:'America/Phoenix',prefs,cw:19},ek)}
   const seen=[[],[],[]],c=pushCatcher();try{for(let h=0;h<24*14;h++){const t=new Date(+new Date('2026-12-01T12:05:00-07:00')+h*36e5),n=c.sent.length;await runAt(env,t);for(const x of c.sent.slice(n)){const i=P.findIndex(s=>s.endpoint===x.url),m=P[i].decrypt(x.body);seen[i].push(new Date(+t-7*36e5).toISOString().slice(5,13)+' '+m.title);assert.doesNotMatch(JSON.stringify(m),/\b(boy|girl|he|she|his|her)\b/i)}}}finally{c.restore()}
   const g=w=>(XP.find(i=>i.week===w&&i.lead)||XP.find(i=>i.week===w)).title;
-  assert.deepEqual(seen[0],['12-02T09 Week 20 just unlocked 🌸','12-05T09 New this week: '+g(20),'12-07T09 A quiet word for you','12-09T09 Week 21 just unlocked 🌸','12-12T09 New this week: '+g(21),'12-14T09 A quiet word for you']);
-  assert.deepEqual(seen[1],['12-07T09 A quiet word for you','12-14T09 A quiet word for you']);assert.deepEqual(seen[2],['12-02T09 Week 20 just unlocked 🌸','12-09T09 Week 21 just unlocked 🌸']);
+  assert.deepEqual(seen[0],['12-02T09 Week 20 just unlocked 🐑','12-05T09 New this week: '+g(20),'12-07T09 A quiet word for you','12-09T09 Week 21 just unlocked 🐑','12-12T09 New this week: '+g(21),'12-14T09 A quiet word for you']);
+  assert.deepEqual(seen[1],['12-07T09 A quiet word for you','12-14T09 A quiet word for you']);assert.deepEqual(seen[2],['12-02T09 Week 20 just unlocked 🐑','12-09T09 Week 21 just unlocked 🐑']);
 });
 test('spread-out notices: none for a part that already began when they’re turned on, and none past the end of week 40',async()=>{
   const env={BLOOM:new KV()},{hid,ek}=await household(env,base(dueFor('2026-12-02',20))),s=await fakeSubscription(),put=(prefs,when)=>{env.TEST_NOW=String(+new Date(when));return call(env,'PUT','/n/'+hid,{sub:s,role:'mom',tz:'America/Phoenix',prefs,cw:20},ek)};

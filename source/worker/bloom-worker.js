@@ -30,7 +30,7 @@ function weekMsg(role,w){
   const n=NAMES[w]||'little one',m=MSN[w],ms=m?` Milestone: ${m}${/[.!?]$/.test(m)?'':'.'}`:'';
   return role==='dad'
     ?{title:`Week ${w} is here 💙`,body:`Baby is about the size of ${art(n)}.${ms} Tap to see how you can help this week.`,tag:'week-'+w}
-    :{title:`Week ${w} just unlocked 🌸`,body:`Baby is about the size of ${art(n)}.${ms} Tap to see what’s new.`,tag:'week-'+w};
+    :{title:`Week ${w} just unlocked 🐑`,body:`Baby is about the size of ${art(n)}.${ms} Tap to see what’s new.`,tag:'week-'+w};
 }
 // Later in the week: something new growing from the fourth day, a quiet word from the sixth. The page highlights the same thing on the same days (partOf in lib.js).
 const growMsg=w=>({title:`New this week: ${GROW[w]}`,body:'Tap to look closer at baby.',tag:'grow-'+w}),wordMsg=w=>({title:'A quiet word for you',body:'Something short to carry into your day. Tap to read.',tag:'word-'+w});

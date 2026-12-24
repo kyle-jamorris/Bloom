@@ -101,18 +101,18 @@ test('paused, removed and deleted family links all show the same page: no reason
 });
 test('no weekly notices for whoever is paused, none saved up, and reminders only for appointments added or changed since',async()=>{
   const env={BLOOM:new KV()},P=1000,x=data({p:P,m:0,d:0,f:0});x.meta.due='2027-04-21';x.A=[{id:1,n:'Anatomy scan',d:'2026-12-03',t:'14:30',u:P-1},{id:2,n:'Follow-up',d:'2026-12-03',t:'09:00',u:P+1}];const h=await createHousehold(env,x),subs=[await fakeSubscription(),await fakeSubscription()]; // week 20 starts on Dec 2, 2026
-  for(const[i,role]of['mom','dad'].entries())await api(env,'PUT','/n/'+h.hid,{sub:{endpoint:subs[i].endpoint,keys:subs[i].keys},role,tz:'America/Phoenix',prefs:{w:1,a:1},cw:18},h.ek);
+  for(const[i,role]of['mom','dad'].entries())await api(env,'PUT','/n/'+h.hid,{sub:{endpoint:subs[i].endpoint,keys:subs[i].keys},role,tz:'America/Phoenix',prefs:{w:1,a:1,g:1,q:1},cw:18},h.ek);
   let last;const at=async when=>{env.TEST_NOW=String(+new Date(when));const c=pushCatcher();try{await new Promise((res,rej)=>worker.scheduled({},env,{waitUntil:p=>p.then(res,rej)}))}finally{c.restore()}last=c.sent;return c.sent.map(s=>(s.url===subs[0].endpoint?'mom: ':'dad: ')+subs.find(f=>f.endpoint===s.url).decrypt(s.body).title)};
   assert.deepEqual(await at('2026-12-02T10:00:00-07:00'),[]);assert.deepEqual(await at('2026-12-02T17:10:00-07:00'),['mom: Tomorrow: Follow-up','dad: Tomorrow: Follow-up'],'not the one from before');assert.equal(last[0].headers.TTL,'14400','a notice waits four hours at most');
   const c=pushCatcher();try{await api(env,'POST','/n/'+h.hid+'/test',{endpoint:subs[0].endpoint},h.ek)}finally{c.restore()}assert.doesNotMatch(subs[0].decrypt(c.sent[0].body).title,EMOJI);
   // dad comes back: his weekly notices stay off until he turns them on, and mom still gets nothing
-  await api(env,'PUT','/h/'+h.hid,{data:{...x,meta:{...x.meta,rest:{p:P,m:0,d:P,f:0}}}},h.ek);assert.deepEqual(await at('2026-12-09T10:00:00-07:00'),[]);
+  await api(env,'PUT','/h/'+h.hid,{data:{...x,meta:{...x.meta,rest:{p:P,m:0,d:P,f:0}}}},h.ek);assert.deepEqual(await at('2026-12-05T10:00:00-07:00'),[]);assert.deepEqual(await at('2026-12-07T10:00:00-07:00'),[],'nor the ones later in the week');assert.deepEqual(await at('2026-12-09T10:00:00-07:00'),[]);
   for(const[i,role]of['mom','dad'].entries())await api(env,'PUT','/n/'+h.hid,{sub:{endpoint:subs[i].endpoint,keys:subs[i].keys},role,tz:'America/Phoenix',prefs:{w:1,a:1},cw:21},h.ek);
   assert.deepEqual(await at('2026-12-09T11:00:00-07:00'),[],'no notice for a week he already opened');assert.deepEqual(await at('2026-12-16T10:00:00-07:00'),['dad: Week 22 is here 💙']);
 });
 test('weekly notices are switched off on the phone by a pause and stay off when it comes back',async()=>{
-  const env={BLOOM:new KV()},h=await createHousehold(env,data()),pre=w=>w.localStorage.setItem('bloom-push','{"on":1,"w":1,"a":1}'),m=phone('mom',env,h,{pre});await tick(400);flip(m);await tick(300);const n=()=>JSON.parse(m.w.localStorage.getItem('bloom-push'));assert.deepEqual(n(),{on:1,w:0,a:1});
-  assert.ok(m.q('#qst').textContent.endsWith(REST.inflight),'a notice may already be on its way');assert.equal(m.q('#aline').textContent,REST.appts);flip(m);await tick(300);assert.ok(!paused(m));assert.deepEqual(n(),{on:1,w:0,a:1});assert.ok(m.q('#nw'),'and there is a box to turn them back on');
+  const env={BLOOM:new KV()},h=await createHousehold(env,data()),pre=w=>w.localStorage.setItem('bloom-push','{"on":1,"w":1,"a":1,"g":1,"q":1}'),m=phone('mom',env,h,{pre});await tick(400);flip(m);await tick(300);const n=()=>JSON.parse(m.w.localStorage.getItem('bloom-push'));assert.deepEqual(n(),{on:1,w:0,a:1,g:0,q:0});
+  assert.ok(m.q('#qst').textContent.endsWith(REST.inflight),'a notice may already be on its way');assert.equal(m.q('#aline').textContent,REST.appts);flip(m);await tick(300);assert.ok(!paused(m));assert.deepEqual(n(),{on:1,w:0,a:1,g:0,q:0});assert.ok(m.q('#nw'),'and there is a box to turn them back on');
 });
 test('the game is out of reach while either parent is paused, on older phones too, and comes back untouched',async()=>{
   const env={BLOOM:new KV()},h=await createHousehold(env,data()),g=(m,p,b)=>api(env,m,'/g/'+h.hid+p,b,h.ek),put=r=>api(env,'PUT','/h/'+h.hid,{data:data(r)},h.ek);await g('PUT','',{role:'dad',sex:'girl'});await put({p:5});assert.equal((await g('GET',''))[0],404);assert.equal((await g('POST','/send',{role:'dad',who:'partner'}))[0],404);

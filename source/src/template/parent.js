@@ -11,7 +11,7 @@ const ME='@@ROLE@@'[0],restMax=(a,b)=>Object.fromEntries(['p','m','d','f'].map(k
 const restAt=()=>{try{return restMax(JSON.parse(store.get(PK+'-rest')||'{}'))}catch(e){return restMax()}},quiet=(who=ME)=>{const r=restAt();return r.p>r[who]},restMeta=r=>r&&r.p?{rest:restMax(r)}:{};
 // A new pause also turns off this phone's weekly notices until someone turns them on again, and clears "-seen" so milestones that pass meanwhile go by without confetti.
 function setRest(r){const was=restAt(),now=restMax(was,r);if(JSON.stringify(now)===JSON.stringify(was))return;store.set(PK+'-rest',JSON.stringify(now));if(now.p===was.p)return;
-  store.set(PK+'-seen','');try{const n=JSON.parse(store.get(PK+'-push')||'null');if(n){n.w=0;store.set(PK+'-push',JSON.stringify(n))}}catch(e){}}
+  store.set(PK+'-seen','');try{const n=JSON.parse(store.get(PK+'-push')||'null');if(n){n.w=n.g=n.q=0;store.set(PK+'-push',JSON.stringify(n))}}catch(e){}}
 const calls=t=>t.replace(/\b1-\d{3}-\d{3}-\d{4}\b|\b(988|911)\b/g,n=>`<a href="tel:${n.replace(/\D/g,'')}">${n}</a>`).replace(/\bmend\.org\b/,'<a href="https://www.mend.org" target="_blank" rel="noopener noreferrer">mend.org</a>');
 const lines=(...a)=>a.filter(Boolean).map(t=>'<p>'+calls(t)+'</p>').join(''),list=a=>'<ul>'+a.map(t=>'<li>'+calls(t)+'</li>').join('')+'</ul>';
 const sheet=(id,title,body,yes,no)=>`<div class="sheet" id="${id}" role="dialog" aria-modal="true" aria-labelledby="${id}-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="${id}-t">${title}</h2><button class="link" data-close>Close</button></div><div class="qtx" style="margin-top:12px">${body}</div>${yes?`<div class="arow"><button class="btn" id="qgo">${yes}</button><button class="link" data-close>${no}</button></div>`:''}</div></div>`;
@@ -60,7 +60,7 @@ function main(){
     ${sheet('s-q',REST.backAsk,'',REST.backYes,REST.backNo)}`;
   app.innerHTML=`<div class="pg on" id="pg-j">${rest?`<h1 class="gr">${REST.title}</h1><div class="card quiet"><p id="qst"></p>${mine?lines(REST.nothing):lines(REST.other,REST.checkIn)}</div>
   <div class="qlinks"><button class="ab2" data-q="s-l">${LOSS.lossLink}</button><button class="ab2" data-q="s-w">${LOSS.callTitle}</button><button class="ab2" data-q="s-q">${REST.back}</button></div>`:!scene?`<h1 class="gr">${REST.lateTitle}</h1><div id="gift"></div><div id="next"></div><div class="card"><p>${REST.late}</p></div><button class="link" id="lookb">${REST.lookBack}</button>`:`<div id="gift"></div>
-  @@HERO@@<div id="nudge"></div>
+  @@HERO@@<div id="fresh"></div><div id="nudge"></div>
   
 <div class="card dev"><button class="bb tap" id="baby" aria-label="Look closer at baby"></button><div><h2>What’s happening</h2><p id="dev"></p></div></div>
   <div class="card mom"><h2>@@PRACTICAL_TITLE@@</h2><p id="mom"></p><div class="gtk" id="safe" role="note" aria-labelledby="safeh" hidden><h3 id="safeh">Good to know${'@@ROLE@@'==='dad'?' for her':''}</h3><div id="safet"></div></div><div class="rw"><small>A quiet word</small><p class="refl" id="refl"></p></div></div>`}
@@ -73,7 +73,7 @@ function main(){
   <button class="link" id="qopen" data-q="s-q" style="color:var(--soft);margin:-10px 0 0 8px">${REST.link}</button>`}
   <div class="ph"><h2 class="sec">Family</h2><button class="btn sm" id="iopen">+ Invite</button></div><p class="soft small" id="ihint" style="margin:-4px 0 10px"></p><div class="acts" id="fsw" style="margin:0 0 12px"></div><button class="ai fold" id="ifold" type="button" aria-expanded="false" aria-controls="ilist"></button><div id="ilist"></div>
   <div class="card" id="syncc" style="margin-top:14px"><h2>Sharing</h2><p class="soft small" id="syncst"></p><div class="acts" style="display:flex" id="syncb"></div></div>
-  <div class="card" id="ncard" style="margin-top:14px"><h2>Notifications</h2><p class="soft small" id="nst"></p><div id="nopts" style="display:none">${rest?'':'<label class="ck"><input type="checkbox" id="nw">When a new week unlocks</label>'}<label class="ck"><input type="checkbox" id="na">The evening before an appointment</label></div><div class="acts" style="display:flex" id="nb"></div></div>
+  <div class="card" id="ncard" style="margin-top:14px"><h2>Notifications</h2><p class="soft small" id="nst"></p><div id="nopts" style="display:none">${rest?'':'<label class="ck"><input type="checkbox" id="nw">When a new week unlocks</label><label class="ck"><input type="checkbox" id="ng">Something new growing, midweek</label><label class="ck"><input type="checkbox" id="nq">A quiet word, later in the week</label>'}<label class="ck"><input type="checkbox" id="na">The evening before an appointment</label></div><div class="acts" style="display:flex" id="nb"></div></div>
   ${rest?'':`<div class="card" id="gcard" style="margin-top:14px;display:none"><h2>Boy or girl?</h2><p class="soft small" id="gst"></p><div class="acts" style="display:flex" id="gb"></div></div>
   <div class="sheet" id="s-g" role="dialog" aria-modal="true" aria-labelledby="s-g-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-g-t">Boy or girl?</h2><button class="link" data-close>Close</button></div><p style="margin-top:12px">Pick the answer. It stays hidden on the server, and nobody sees it until they play the game.</p><div class="gpick"><button class="g" data-gs="girl" aria-pressed="false">Girl</button><button class="b" data-gs="boy" aria-pressed="false">Boy</button></div><p class="err" id="gerr"></p><div class="arow"><button class="btn" id="gsave">Save it</button></div></div></div>`}
   <div class="ph"><h2 class="sec">Care team</h2><button class="btn sm" id="popen">+ Add</button></div><div id="plist"></div>
@@ -261,13 +261,13 @@ function main(){
   function rN(){const e=$('#nudge');if(!e)return;if(!API||live(INV).length||store.get(PK+'-nudge')){e.innerHTML='';return}e.innerHTML='<div class="nudge"><b>Share the journey</b><span>Invite grandparents and friends to follow along. You choose what each person sees.</span><div class="acts" style="display:flex"><button class="ab2 cal" id="ngo">Set up sharing</button><button class="ab2" id="nno">Not now</button></div></div>';$('#ngo').onclick=()=>{go('m');const t=$('#syncc');if(t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'start'})};$('#nno').onclick=()=>{store.set(PK+'-nudge','1');rN()}}
   // ---- Notifications (installed Home Screen app only on iPhone) ----
   const ROLE='@@ROLE@@',NK=PK+'-push';
-  let NP={on:0,w:1,a:1},REG=null,VKEY=store.get(PK+'-vkey')||'';
-  try{NP=Object.assign(NP,JSON.parse(store.get(NK)||'{}'))}catch(e){}
+  let NP={on:0,w:1,a:1,g:1,q:1},REG=null,VKEY=store.get(PK+'-vkey')||'';
+  try{const s=JSON.parse(store.get(NK)||'{}');NP=Object.assign(NP,s);if('w' in s&&!('g' in s))NP.g=NP.q=+!!s.w}catch(e){} // someone who had weekly notices off keeps the new ones off too
   const saveNP=()=>store.set(NK,JSON.stringify(NP)),nSt=t=>{$('#nst').textContent=t};
   const errTxt=e=>e&&e.name==='NotAllowedError'?'notifications weren’t allowed':(e&&e.message?e.message:String(e));
   async function getKey(){const r=await fetch(API+'/k');if(!r.ok)throw new Error('couldn’t get the notification key ('+r.status+')');const k=(await r.json()).key;VKEY=k;store.set(PK+'-vkey',k);return k}
   async function putSub(sub){
-    const r=await fetch(API+'/n/'+hh.hid,{method:'PUT',headers:{'x-ek':hh.ek,'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),role:ROLE,tz,prefs:{w:NP.w,a:NP.a},cw})});
+    const r=await fetch(API+'/n/'+hh.hid,{method:'PUT',headers:{'x-ek':hh.ek,'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),role:ROLE,tz,prefs:{w:NP.w,a:NP.a,g:NP.g,q:NP.q},cw})});
     if(!r.ok)throw new Error('the server answered '+r.status+' '+(await r.text()).slice(0,60));
   }
   function canPush(){return API&&hh&&pushOK()&&!(onIOS&&!installed)&&Notification.permission!=='denied'}
@@ -280,13 +280,13 @@ function main(){
     else if(!pushOK())nSt('This browser can’t receive notifications.');
     else if(!hh)nSt('Turn on sharing above first. Notifications come from the same server.');
     else if(Notification.permission==='denied')nSt('Notifications are blocked for Knit Together. On iPhone, remove Knit Together from your Home Screen and add it again to be asked again.');
-    else if(NP.on&&Notification.permission==='granted'){if($('#nw'))$('#nw').checked=!!NP.w;$('#na').checked=!!NP.a;$('#nopts').style.display='block';nSt(msg||(quiet()?REST.appts:'Notifications are on for this phone.'));mk('Send a test','cal',testPush);mk('Turn off','',offPush)}
-    else{nSt(msg||quiet()&&REST.appts||'Get a gentle nudge when a new week unlocks and the evening before appointments.');mk('Turn on notifications','cal',onPush)}
+    else if(NP.on&&Notification.permission==='granted'){for(const k of['w','g','q','a'])if($('#n'+k))$('#n'+k).checked=!!NP[k];$('#nopts').style.display='block';nSt(msg||(quiet()?REST.appts:'Notifications are on for this phone.'));mk('Send a test','cal',testPush);mk('Turn off','',offPush)}
+    else{nSt(msg||quiet()&&REST.appts||'Up to three a week, plus the evening before an appointment. You choose which ones.');mk('Turn on notifications','cal',onPush)}
   }
   async function onPush(){
     try{
       if(!REG||!VKEY){const perm=await Notification.requestPermission();if(perm!=='granted')throw Object.assign(new Error(''),{name:'NotAllowedError'});REG=REG||await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;if(!VKEY)await getKey()}
-      nSt('Turning on…');if(quiet())NP.w=0;const sub=await subscribePush(REG,VKEY);await putSub(sub);NP.on=1;saveNP();rP('Notifications are on. Tap “Send a test” to check.');
+      nSt('Turning on…');if(quiet())NP.w=NP.g=NP.q=0;const sub=await subscribePush(REG,VKEY);await putSub(sub);NP.on=1;saveNP();rP('Notifications are on. Tap “Send a test” to check.');
     }catch(e){console.error('Bloom notifications',e);rP('Couldn’t turn on notifications: '+errTxt(e))}
   }
   async function offPush(){
@@ -299,7 +299,7 @@ function main(){
       const j=await r.json();rP(j.sent?'Test sent. It should arrive within a few seconds.':'The test didn’t go through'+(j.results&&j.results.length?' (push service answered '+j.results.join(', ')+')':'')+'. Try turning notifications off and on again.')}
     catch(e){rP('Couldn’t send a test: '+errTxt(e))}
   }
-  ['nw','na'].filter(id=>$('#'+id)).forEach(id=>$('#'+id).onchange=async()=>{NP[id==='nw'?'w':'a']=+$('#'+id).checked;saveNP();try{const sub=REG&&await REG.pushManager.getSubscription();if(sub)await putSub(sub)}catch(e){rP('Couldn’t save that change: '+errTxt(e))}});
+  ['nw','ng','nq','na'].filter(id=>$('#'+id)).forEach(id=>$('#'+id).onchange=async()=>{NP[id[1]]=+$('#'+id).checked;saveNP();try{const sub=REG&&await REG.pushManager.getSubscription();if(sub)await putSub(sub)}catch(e){rP('Couldn’t save that change: '+errTxt(e))}});
   if(canPush()){
     navigator.serviceWorker.register('sw.js').then(async r=>{REG=r;rP();
       try{await getKey()}catch(e){}

@@ -28,6 +28,8 @@ function weekMsg(role,w){
     ?{title:`Week ${w} is here 💙`,body:`Baby is about the size of ${art(n)}.${ms} Tap to see how you can help this week.`,tag:'week-'+w}
     :{title:`Week ${w} just unlocked 🌸`,body:`Baby is about the size of ${art(n)}.${ms} Tap to see what’s new.`,tag:'week-'+w};
 }
+// Later in the week: something new growing from the fourth day, a quiet word from the sixth. The page highlights the same thing on the same days (partOf in lib.js).
+const growMsg=w=>({title:`New this week: ${GROW[w]}`,body:'Tap to look closer at baby.',tag:'grow-'+w}),wordMsg=w=>({title:'A quiet word for you',body:'Something short to carry into your day. Tap to read.',tag:'word-'+w});
 const time12=t=>{if(!/^\d\d:\d\d$/.test(t||''))return '';const h=+t.slice(0,2);return `${h%12||12}:${t.slice(3)} ${h<12?'AM':'PM'}`};
 function apptMsg(a,d){
   const p=d.P.find(x=>x&&!x.del&&String(x.id)===String(a.p)),c=d.C.find(x=>x&&!x.del&&String(x.id)===String(a.c));
@@ -43,6 +45,8 @@ function localNow(env,tz){
   return{date:`${p.year}-${p.month}-${p.day}`,hour:+p.hour};
 }
 const dayNum=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5;
+// Which part of which week it is, as one number that only goes up: week 24 is 240, then 243 once something is growing, then 245 for the quiet word.
+const partOn=(due,date)=>{const g=Math.max(0,280-(dayNum(due)-dayNum(date))),d=g%7;return g>286?0:Math.floor(g/7)*10+(d>4?5:d>2?3:0)};
 const weekOn=(due,date)=>Math.min(40,Math.floor(Math.max(0,280-(dayNum(due)-dayNum(date)))/7));
 const addDay=(s,n)=>new Date((dayNum(s)+n)*864e5).toISOString().slice(0,10);
 
@@ -106,8 +110,9 @@ async function notifyHousehold(env,hid,run){
     const send=async m=>{let st=0;run.sent++;try{st=await sendPush(env,s,m)}catch(e){}if(st===404||st===410){dead=true;return false}return st>=200&&st<300};
     const cw=weekOn(due,L.date);
     // Paused: no weekly notices, none saved up for later, and they stay off afterwards until this parent turns them on again.
-    const q=quiet(d,s.role==='dad'?'d':'m');if(q){if(cw>s.lw||s.prefs.w){s.lw=Math.max(s.lw,cw);s.prefs.w=0;dirty=true}}
-    else if(s.prefs.w&&cw>=3&&cw>s.lw&&L.hour>=9&&await send(weekMsg(s.role,cw))){s.lw=cw;dirty=true}
+    const q=quiet(d,s.role==='dad'?'d':'m');const at=partOn(due,L.date);if(q){if(cw>s.lw||s.prefs.w||s.prefs.g||s.prefs.q){s.lw=Math.max(s.lw,cw);s.md=Math.max(s.md||0,at);s.prefs.w=s.prefs.g=s.prefs.q=0;dirty=true}}
+    else if(s.prefs.w&&cw>=3&&cw>s.lw&&L.hour>=9&&await send(weekMsg(s.role,cw))){s.lw=cw;s.md=Math.max(s.md||0,at);dirty=true} // a late one takes the place of that day's other notice
+    else if(!dead&&at>=30&&at%10&&at>(s.md||0)&&L.hour>=9&&s.prefs[at%10===3?'g':'q']&&await send(at%10===3?growMsg(cw):wordMsg(cw))){s.md=at;dirty=true}
     if(!dead&&s.prefs.a&&L.hour>=17){
       const tm=addDay(L.date,1);
       for(const a of d.A){if(!a||a.del||a.d!==tm||q&&!(a.u>d.meta.rest.p))continue; // while paused, only what was added or changed since
@@ -313,7 +318,7 @@ async fetch(req,env,ctx){
         const id=(await sha(b.sub.endpoint)).slice(0,16),cur=subs.find(s=>s.id===id),rest=subs.filter(s=>s.id!==id);
         if(!cur&&rest.length>=6)return J({error:'too many devices'},409);
         const pr=b.prefs||{},cw=Math.max(0,Math.min(40,+b.cw||0)); // weekly notices start from the week the phone is in, also when switched back on
-        rest.push({id,endpoint:b.sub.endpoint,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth},role:b.role==='dad'?'dad':'mom',tz:goodTz(str(b.tz,60)),prefs:{w:+!!pr.w,a:+!!pr.a},lw:!cur?cw:pr.w&&!cur.prefs.w?Math.max(cur.lw,cw):cur.lw,ra:cur?cur.ra:[],ts:nowMs(env)});
+        rest.push({id,endpoint:b.sub.endpoint,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth},role:b.role==='dad'?'dad':'mom',tz:goodTz(str(b.tz,60)),prefs:{w:+!!pr.w,a:+!!pr.a,g:+!!pr.g,q:+!!pr.q},md:cur&&cur.md!=null&&!(pr.g&&!cur.prefs.g||pr.q&&!cur.prefs.q)?cur.md:Math.max(cur&&cur.md||0,rec.data.meta.due?partOn(rec.data.meta.due,localNow(env,goodTz(str(b.tz,60))).date):0),lw:!cur?cw:pr.w&&!cur.prefs.w?Math.max(cur.lw,cw):cur.lw,ra:cur?cur.ra:[],ts:nowMs(env)});
         await saveSubs(K,hid,rest);return J({ok:1,devices:rest.length});
       }
       if(req.method==='DELETE'){

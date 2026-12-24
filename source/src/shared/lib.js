@@ -13,6 +13,8 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 // Covers the page until the latest pause has been checked, so nobody sees a week that should be hidden. It lets go by itself if something goes wrong.
 let holdT=null;const held=()=>document.body.classList.contains('hold');
 function hold(on){clearTimeout(holdT);document.body.dataset.wait=REST.wait;document.body.classList.toggle('hold',on);if(on){app.setAttribute('aria-hidden','true');holdT=setTimeout(()=>hold(false),9000)}else app.removeAttribute('aria-hidden')}
+// Each week arrives in three parts: 'w' the new week, 'g' something growing from the fourth day, 'q' a quiet word from the sixth. The Worker uses the same days.
+const partOf=g=>g>286?'':g%7>4?'q':g%7>2?'g':'w';
 const timed=(p,ms)=>Promise.race([p,new Promise((ok,no)=>setTimeout(()=>no(new Error('no answer yet')),ms))]);
 const pick=w=>{let r=D[0];for(const e of D)if(e[0]<=w)r=e;return r};
 const cm=v=>v<0.1?'microscopic':v<10?v.toFixed(1)+' cm':Math.round(v)+' cm';

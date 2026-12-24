@@ -64,13 +64,13 @@ function explore(el,o){
     else if('back'in b.dataset){const id=sel&&sel.id;sel=null;draw();const r=body.querySelector(`[data-i="${id}"]`);if(r)r.focus({preventScroll:true})}
     else if(b.dataset.sys){sys=sys===b.dataset.sys?'':b.dataset.sys;words();const r=body.querySelector(`[data-sys="${b.dataset.sys}"]`);if(r)r.focus({preventScroll:true})}
     else if(b.dataset.i){sel=by[b.dataset.i];draw();top();const h=body.querySelector('h3');if(h)h.focus({preventScroll:true})}});
-  draw(1);
+  if(o.open&&by[o.open])sel=by[o.open];draw(1);
   return{week(n){w=n;sel=null;sys='';box=null;draw(1)}};
 }
 const closeLook=()=>{document.querySelectorAll('#look,#bk').forEach(x=>x.remove());document.body.style.overflow=''};
 /* the full-screen version the app opens */
-function openLook(w,max){
+function openLook(w,max,id){
   const box=document.createElement('div');box.className='look';box.id='look';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Look closer at week '+w);
   box.innerHTML='<div class="look-in"><div class="look-h"><h2>Look closer</h2><button class="link" id="lookx">Close</button></div><div id="lookb"></div><p class="soft small look-f">Drawings are illustrations, and every baby grows at their own pace. This isn’t medical advice.</p></div>';
   const back=document.activeElement,shut=()=>{box.remove();document.removeEventListener('keydown',esc);document.body.style.overflow='';if(back&&back.focus)back.focus()},esc=e=>{if(e.key==='Escape')shut()};
-  document.body.appendChild(box);document.body.style.overflow='hidden';explore(box.querySelector('#lookb'),{week:w,max,items:XP});box.querySelector('#lookx').onclick=shut;box.querySelector('#lookx').focus();document.addEventListener('keydown',esc)}
+  document.body.appendChild(box);document.body.style.overflow='hidden';explore(box.querySelector('#lookb'),{week:w,max,items:XP,open:id});box.querySelector('#lookx').onclick=shut;box.querySelector('#lookx').focus();document.addEventListener('keydown',esc)}

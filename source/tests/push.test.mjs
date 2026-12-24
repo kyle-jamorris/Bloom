@@ -20,7 +20,7 @@ test('subscriptions need the household key and a real push service address',asyn
   const evil=await fakeSubscription('evil.example.com');assert.equal((await call(env,'PUT','/n/'+hid,{sub:evil},ek))[0],400,'only real push services are accepted');
   assert.equal((await call(env,'PUT','/n/'+hid,{sub:{endpoint:sub.endpoint,keys:{p256dh:'short',auth:'x'}}},ek))[0],400);
   const [s,j]=await call(env,'PUT','/n/'+hid,{sub,role:'dad',tz:'America/Phoenix',prefs:{w:1,a:0},cw:18},ek);assert.equal(s,200);assert.equal(j.devices,1);
-  const saved=JSON.parse(env.BLOOM.m.get('n:'+hid)).subs[0];assert.equal(saved.role,'dad');assert.equal(saved.tz,'America/Phoenix');assert.deepEqual(saved.prefs,{w:1,a:0});assert.equal(saved.lw,18);
+  const saved=JSON.parse(env.BLOOM.m.get('n:'+hid)).subs[0];assert.equal(saved.role,'dad');assert.equal(saved.tz,'America/Phoenix');assert.deepEqual(saved.prefs,{w:1,a:0,g:0,q:0},'an older page turns on only what it knows');assert.equal(saved.lw,18);
   await call(env,'PUT','/n/'+hid,{sub,role:'dad',tz:'Not/AZone',prefs:{w:0,a:1},cw:30},ek);
   const again=JSON.parse(env.BLOOM.m.get('n:'+hid)).subs;assert.equal(again.length,1,'same phone updates instead of duplicating');assert.equal(again[0].tz,'UTC');assert.equal(again[0].lw,18,'re-registering keeps its notification history');
   for(let i=0;i<5;i++)await call(env,'PUT','/n/'+hid,{sub:await fakeSubscription()},ek);
@@ -117,4 +117,20 @@ test('the weekly notice reads as good English in every week, for mom and dad',as
       assert.equal(phrase[4]?phrase[4]+phrase[5].replace('.',''):undefined,ms[w],m.body);assert.doesNotMatch(m.body,/undefined|\ba an?\b|[.!?]{2}|  /);said[w]=phrase[1]}
   }}finally{c.restore()}
   assert.deepEqual([15,16,21,22,23,24,27,39].map(w=>said[w]),['an apple','an avocado','an ear of corn','a head of romaine lettuce','an eggplant','a bunch of broccoli','a bunch of bananas','a Hubbard squash']);
+});
+
+test('the week is spread out: the new week, something growing on day four, a quiet word on day six, each once and only if wanted',async()=>{
+  const XP=JSON.parse(fs.readFileSync(path.join(root,'src/data/explore.json'),'utf8')),env={BLOOM:new KV()},{hid,ek}=await household(env,base(dueFor('2026-12-02',20))),P=[];
+  for(const[role,prefs]of[['mom',{w:1,a:1,g:1,q:1}],['dad',{w:0,a:1,g:0,q:1}],['mom',{w:1,a:1}]]){const s=await fakeSubscription();P.push(s);env.TEST_NOW=String(+new Date('2026-12-01T12:00:00-07:00'));await call(env,'PUT','/n/'+hid,{sub:s,role,tz:'America/Phoenix',prefs,cw:19},ek)}
+  const seen=[[],[],[]],c=pushCatcher();try{for(let h=0;h<24*14;h++){const t=new Date(+new Date('2026-12-01T12:05:00-07:00')+h*36e5),n=c.sent.length;await runAt(env,t);for(const x of c.sent.slice(n)){const i=P.findIndex(s=>s.endpoint===x.url),m=P[i].decrypt(x.body);seen[i].push(new Date(+t-7*36e5).toISOString().slice(5,13)+' '+m.title);assert.doesNotMatch(JSON.stringify(m),/\b(boy|girl|he|she|his|her)\b/i)}}}finally{c.restore()}
+  const g=w=>XP.find(i=>i.week===w).title;
+  assert.deepEqual(seen[0],['12-02T09 Week 20 just unlocked 🌸','12-05T09 New this week: '+g(20),'12-07T09 A quiet word for you','12-09T09 Week 21 just unlocked 🌸','12-12T09 New this week: '+g(21),'12-14T09 A quiet word for you']);
+  assert.deepEqual(seen[1],['12-07T09 A quiet word for you','12-14T09 A quiet word for you']);assert.deepEqual(seen[2],['12-02T09 Week 20 just unlocked 🌸','12-09T09 Week 21 just unlocked 🌸']);
+});
+test('spread-out notices: none for a part that already began when they’re turned on, and none past the end of week 40',async()=>{
+  const env={BLOOM:new KV()},{hid,ek}=await household(env,base(dueFor('2026-12-02',20))),s=await fakeSubscription(),put=(prefs,when)=>{env.TEST_NOW=String(+new Date(when));return call(env,'PUT','/n/'+hid,{sub:s,role:'mom',tz:'America/Phoenix',prefs,cw:20},ek)};
+  const days=async(from,n)=>{const c=pushCatcher(),out=[];try{for(let d=0;d<n;d++)await runAt(env,new Date(+new Date(from)+d*864e5));for(const x of c.sent)out.push(s.decrypt(x.body).tag)}finally{c.restore()}return out};
+  await put({w:1,a:1,g:1,q:1},'2026-12-05T08:00:00-07:00');assert.deepEqual(await days('2026-12-05T10:00:00-07:00',1),[],'day four had begun');await put({w:1,a:1,g:0,q:0},'2026-12-05T11:00:00-07:00');
+  assert.deepEqual(await days('2026-12-07T10:00:00-07:00',1),[]);await put({w:1,a:1,g:1,q:1},'2026-12-07T11:00:00-07:00');assert.deepEqual(await days('2026-12-07T12:00:00-07:00',3),['week-21']);
+  const late=await days('2027-04-21T10:00:00-07:00',14);assert.deepEqual(late,['week-40','grow-40','word-40']);
 });

@@ -69,7 +69,7 @@ function render(v){
   const left=Math.round((due-today())/DAY);if(left<=-14){quiet();return}
   const g=Math.max(0,280-left),wk=Math.min(40,Math.floor(g/7)),dd=g%7,RF=v.role==='Grandparent'?RFG:RFF;
   if(!view)view=Math.max(2,wk);
-  app.innerHTML='<div id="gift">'+gift(v)+installBanner()+'</div>'+HERO+'<div class="card dev"><button class="bb tap" id="baby" aria-label="Look closer at baby"></button><div><h2>What’s happening</h2><p id="dev"></p></div></div><div class="card mom"><div class="rw" style="border:0;margin:0;padding:0"><small>A quiet word for you</small><p class="refl" id="refl"></p></div></div>'+extra(v)+'<div id="noteb"></div><footer>Shared with you by the baby’s parents. Knit Together is a family keepsake, not medical advice.</footer>';
+  app.innerHTML='<div id="gift">'+gift(v)+installBanner()+'</div>'+HERO+'<div id="fresh"></div><div class="card dev"><button class="bb tap" id="baby" aria-label="Look closer at baby"></button><div><h2>What’s happening</h2><p id="dev"></p></div></div><div class="card mom"><div class="rw" style="border:0;margin:0;padding:0"><small>A quiet word for you</small><p class="refl" id="refl"></p></div></div>'+extra(v)+'<div id="noteb"></div><footer>Shared with you by the baby’s parents. Knit Together is a family keepsake, not medical advice.</footer>';
   if($('#gplay'))$('#gplay').onclick=playG;
   if($('#instx'))$('#instx').onclick=()=>{store.set(FK+'-nobanner','1');$('#inst').remove()};
   $('#hi').textContent='Hello, '+v.name+' 💛';

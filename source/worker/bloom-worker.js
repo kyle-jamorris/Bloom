@@ -23,6 +23,7 @@ const live=d=>d.inv.filter(i=>i&&!i.del&&typeof i.tok==='string'&&i.tok.length>=
 // ---------- Notification wording (generated from src/data by build.mjs) ----------
 const NAMES={"2":"pinpoint","3":"pinpoint","4":"poppy seed","5":"sesame seed","6":"lentil","7":"blueberry","8":"kidney bean","9":"grape","10":"kumquat","11":"strawberry","12":"lime","13":"peach","14":"lemon","15":"apple","16":"avocado","17":"bell pepper","18":"mango","19":"sweet potato","20":"cucumber","21":"ear of corn","22":"romaine lettuce","23":"eggplant","24":"bunch of broccoli","25":"cauliflower","26":"bunch of celery","27":"bunch of bananas","28":"cabbage","29":"butternut squash","30":"pineapple","31":"papaya","32":"spaghetti squash","33":"pie pumpkin","34":"cantaloupe","35":"honeydew","36":"canary melon","37":"mini watermelon","38":"pumpkin","39":"Hubbard squash","40":"watermelon"};
 const MSN={"3":"Implantation","6":"Heartbeat","8":"Fingers and toes","10":"Officially a fetus","12":"Makes a fist","16":"First sounds","18":"Yawns and hiccups","20":"Halfway!","24":"Tiny air sacs","26":"Eyes opening","28":"Filling out","32":"Heading down","36":"Getting into position","40":"Due week"};
+const GROW={"2":"First cells","3":"Two kinds of cells","4":"The placenta begins","5":"Three layers","6":"First heartbeat","7":"Five brain regions","8":"Four heart chambers","9":"The umbilical cord","10":"Now a fetus","11":"Eyes gently closed","12":"First fist","13":"Bones start to harden","14":"First fine hair","15":"Practice breaths","16":"Eyes can move","17":"Rolling and flipping","18":"Placenta fully formed","19":"First sounds","20":"Waxy coat","21":"Soft downy hair","22":"Heartbeat and shortcuts","23":"Quick eye movements","24":"Tiny air sacs","25":"Familiar voices","26":"A slippery lining","27":"Eyes open","28":"Baby’s own pattern","29":"Stronger kicks","30":"More brain folds","31":"Filling out","32":"Turning head-down","33":"Pupils meet light","34":"Nails reach fingertips","35":"A snug fit","36":"A full filter set","37":"Smaller, finer sacs","38":"Toenails reach tips","39":"Full term","40":"Downy hair fades"};
 const LEADS={"romaine lettuce":"a head of"},lead=n=>LEADS[n]||(/^[aeiou]/i.test(n)?'an':'a');
 const art=n=>lead(n)+' '+n;
 function weekMsg(role,w){
@@ -31,6 +32,8 @@ function weekMsg(role,w){
     ?{title:`Week ${w} is here 💙`,body:`Baby is about the size of ${art(n)}.${ms} Tap to see how you can help this week.`,tag:'week-'+w}
     :{title:`Week ${w} just unlocked 🌸`,body:`Baby is about the size of ${art(n)}.${ms} Tap to see what’s new.`,tag:'week-'+w};
 }
+// Later in the week: something new growing from the fourth day, a quiet word from the sixth. The page highlights the same thing on the same days (partOf in lib.js).
+const growMsg=w=>({title:`New this week: ${GROW[w]}`,body:'Tap to look closer at baby.',tag:'grow-'+w}),wordMsg=w=>({title:'A quiet word for you',body:'Something short to carry into your day. Tap to read.',tag:'word-'+w});
 const time12=t=>{if(!/^\d\d:\d\d$/.test(t||''))return '';const h=+t.slice(0,2);return `${h%12||12}:${t.slice(3)} ${h<12?'AM':'PM'}`};
 function apptMsg(a,d){
   const p=d.P.find(x=>x&&!x.del&&String(x.id)===String(a.p)),c=d.C.find(x=>x&&!x.del&&String(x.id)===String(a.c));
@@ -46,6 +49,8 @@ function localNow(env,tz){
   return{date:`${p.year}-${p.month}-${p.day}`,hour:+p.hour};
 }
 const dayNum=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5;
+// Which part of which week it is, as one number that only goes up: week 24 is 240, then 243 once something is growing, then 245 for the quiet word.
+const partOn=(due,date)=>{const g=Math.max(0,280-(dayNum(due)-dayNum(date))),d=g%7;return g>286?0:Math.floor(g/7)*10+(d>4?5:d>2?3:0)};
 const weekOn=(due,date)=>Math.min(40,Math.floor(Math.max(0,280-(dayNum(due)-dayNum(date)))/7));
 const addDay=(s,n)=>new Date((dayNum(s)+n)*864e5).toISOString().slice(0,10);
 
@@ -109,8 +114,9 @@ async function notifyHousehold(env,hid,run){
     const send=async m=>{let st=0;run.sent++;try{st=await sendPush(env,s,m)}catch(e){}if(st===404||st===410){dead=true;return false}return st>=200&&st<300};
     const cw=weekOn(due,L.date);
     // Paused: no weekly notices, none saved up for later, and they stay off afterwards until this parent turns them on again.
-    const q=quiet(d,s.role==='dad'?'d':'m');if(q){if(cw>s.lw||s.prefs.w){s.lw=Math.max(s.lw,cw);s.prefs.w=0;dirty=true}}
-    else if(s.prefs.w&&cw>=3&&cw>s.lw&&L.hour>=9&&await send(weekMsg(s.role,cw))){s.lw=cw;dirty=true}
+    const q=quiet(d,s.role==='dad'?'d':'m');const at=partOn(due,L.date);if(q){if(cw>s.lw||s.prefs.w||s.prefs.g||s.prefs.q){s.lw=Math.max(s.lw,cw);s.md=Math.max(s.md||0,at);s.prefs.w=s.prefs.g=s.prefs.q=0;dirty=true}}
+    else if(s.prefs.w&&cw>=3&&cw>s.lw&&L.hour>=9&&await send(weekMsg(s.role,cw))){s.lw=cw;s.md=Math.max(s.md||0,at);dirty=true} // a late one takes the place of that day's other notice
+    else if(!dead&&at>=30&&at%10&&at>(s.md||0)&&L.hour>=9&&s.prefs[at%10===3?'g':'q']&&await send(at%10===3?growMsg(cw):wordMsg(cw))){s.md=at;dirty=true}
     if(!dead&&s.prefs.a&&L.hour>=17){
       const tm=addDay(L.date,1);
       for(const a of d.A){if(!a||a.del||a.d!==tm||q&&!(a.u>d.meta.rest.p))continue; // while paused, only what was added or changed since
@@ -316,7 +322,7 @@ async fetch(req,env,ctx){
         const id=(await sha(b.sub.endpoint)).slice(0,16),cur=subs.find(s=>s.id===id),rest=subs.filter(s=>s.id!==id);
         if(!cur&&rest.length>=6)return J({error:'too many devices'},409);
         const pr=b.prefs||{},cw=Math.max(0,Math.min(40,+b.cw||0)); // weekly notices start from the week the phone is in, also when switched back on
-        rest.push({id,endpoint:b.sub.endpoint,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth},role:b.role==='dad'?'dad':'mom',tz:goodTz(str(b.tz,60)),prefs:{w:+!!pr.w,a:+!!pr.a},lw:!cur?cw:pr.w&&!cur.prefs.w?Math.max(cur.lw,cw):cur.lw,ra:cur?cur.ra:[],ts:nowMs(env)});
+        rest.push({id,endpoint:b.sub.endpoint,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth},role:b.role==='dad'?'dad':'mom',tz:goodTz(str(b.tz,60)),prefs:{w:+!!pr.w,a:+!!pr.a,g:+!!pr.g,q:+!!pr.q},md:cur&&cur.md!=null&&!(pr.g&&!cur.prefs.g||pr.q&&!cur.prefs.q)?cur.md:Math.max(cur&&cur.md||0,rec.data.meta.due?partOn(rec.data.meta.due,localNow(env,goodTz(str(b.tz,60))).date):0),lw:!cur?cw:pr.w&&!cur.prefs.w?Math.max(cur.lw,cw):cur.lw,ra:cur?cur.ra:[],ts:nowMs(env)});
         await saveSubs(K,hid,rest);return J({ok:1,devices:rest.length});
       }
       if(req.method==='DELETE'){

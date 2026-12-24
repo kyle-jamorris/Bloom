@@ -10,7 +10,7 @@ test('creates a household and enforces the secret key',async()=>{
   assert.equal((await call('GET','/h/'+hid,null,ek))[1].data.A.length,2);
 });
 test('default family view shows baby development only; extras only when toggled',async()=>{
-  let [s,v]=await call('GET','/v/'+A);assert.equal(s,200);assert.deepEqual(Object.keys(v).sort(),['due','name','role','sh']);
+  let [s,v]=await call('GET','/v/'+A);assert.equal(s,200);assert.deepEqual(Object.keys(v).sort(),['due','n','name','role','sh']);
   [s,v]=await call('GET','/v/'+B);assert.equal(s,200);assert.equal(v.appts.length,1);assert.equal(v.appts[0].c,'');assert.equal(v.appts[0].p,'7');assert.equal(v.clinics,undefined);
   assert.ok(!JSON.stringify(v).includes('555'),'phone numbers never leave the server');assert.equal(v.team[0].c,'');
 });

@@ -5,13 +5,14 @@ const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-
   let tx=null;stg.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
   stg.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>45)step(dx<0?1:-1)});
   $('#now').onclick=()=>{view=cw;upd()};
-  $('#sdefs').innerHTML=pats('k',1);$('#lbk').innerHTML=lamb(0,190,1.7);$('#lbf').innerHTML=basket(-6,113,1.56);
+  $('#sdefs').innerHTML=pats('k',1);$('#lbf').innerHTML=basket(-6,113,1.56);
   $('#sqs').onclick=e=>{const s=e.target.closest('[data-w]');if(s){view=+s.dataset.w;upd()}};
   $('#allb').onclick=()=>openBlanket(cw,w=>{view=w;upd()});
   $('#baby').onclick=()=>{if(view<=cw)openLook(view,cw)};
   function upd(){
     const r=R(view),e=pick(view),cur=view===cw&&left>-14,sealed=view>cw,tri=view<14?1:view<28?2:3;
-    const px=Math.round(44+44*Math.cbrt(Math.max(r[3],.3)/3400)),pr=$('#prod'),row=Math.floor((view-2)/5),col=(view-2)%5;
+    const px=Math.round(44+44*Math.cbrt(Math.max(r[3],.3)/3400)),pr=$('#prod'),row=Math.floor((view-2)/5),turn=kback(row),col=kcolx(row,(view-2)%5);
+    $('#lbk').innerHTML=lamb(0,190,1.7,turn);['#prod','#lbf'].forEach(q=>$(q).setAttribute('transform',turn?'translate(12)':'translate(0)'));
     pr.classList.toggle('sealed',sealed);
     pr.innerHTML=yball(-36,72,16,'#CDB8F0','#A48BD0')+(sealed?yball(-6,62,30,'#FFF6E6','#E9D7BC')+'<text x="-6" y="74" text-anchor="middle" font-size="34" font-weight="800" fill="#5B4F9C" font-family="ui-serif,Georgia,serif">?</text>':`<svg x="${-6-px/2}" y="${88-px}" width="${px}" height="${px}" viewBox="${VB[view]}">${P[view]}</svg>`)+yball(26,74,13,'#8FD3BC','#62B79B');
     $('#lb').style.transform='translateX('+Math.max(84,Math.min(316,col*78+39))+'px)';

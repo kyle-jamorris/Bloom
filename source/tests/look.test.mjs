@@ -31,3 +31,13 @@ test('look closer: steps back and forward a week at a time, and stops at this we
   for(let i=0;i<20;i++)go(-1).click();assert.equal(tag(),'Week 2');assert.equal(go(-1).style.visibility,'hidden');for(let i=0;i<20;i++)go(1).click();assert.equal(tag(),'Week 12');
   p.q('#lookx').click();p.q('#prev').click();p.q('#prev').click();p.q('#baby').click();assert.equal(tag(),'Week 10');go(1).click();go(1).click();assert.equal(tag(),'Week 12');assert.deepEqual(p.errs,[]);
 });
+test('the lamb knits back and forth: each row starts where the last one ended, and it turns to face the way it’s going',()=>{
+  const p=at(40),x=()=>+p.q('#lb').style.transform.match(/-?[\d.]+/)[0],left=()=>/scale\(-/.test(p.q('#lbk').innerHTML),sq=w=>+p.q(`#sqs [data-w="${w}"] rect`).getAttribute('x');
+  const walk=[];for(let w=40;w>=2;w--){walk[w]=[x(),left(),sq(w)];p.q('#prev').click()}
+  for(let w=2;w<=40;w++){const back=Math.floor((w-2)/5)%2===1;assert.equal(walk[w][1],back,'facing, week '+w);assert.equal(walk[w][2],(back?4-(w-2)%5:(w-2)%5)*78,'square, week '+w)}
+  for(const w of [6,11,16,21,26,31,36]){assert.equal(walk[w][0],walk[w+1][0],'turns in place after week '+w);assert.notEqual(walk[w][1],walk[w+1][1])}assert.deepEqual(p.errs,[]);
+});
+test('no two squares that touch are the same color',()=>{
+  const p=at(40);p.q('#allb').click();const c={};for(const g of p.qa('#bk [data-w] rect'))c[g.getAttribute('x')/66+','+g.getAttribute('y')/74]=g.getAttribute('fill');assert.equal(Object.keys(c).length,39);
+  for(const k of Object.keys(c)){const[x,y]=k.split(',').map(Number);for(const n of [`${x+1},${y}`,`${x},${y+1}`])if(c[n])assert.notEqual(c[k],c[n],k+' and '+n)}
+});

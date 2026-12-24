@@ -6,13 +6,15 @@ const lamb=(x,y,s,flip)=>`<g transform="translate(${x} ${y}) scale(${flip?-s:s} 
 const basket=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-31 -21H31Q28 2 20 2H-20Q-28 2 -31 -21Z" fill="#B97F45"/>${[0,1,2].map(r=>[0,1,2,3,4,5,6].filter(i=>(i+r)%2===0).map(i=>{const w=62-r*6;return `<rect x="${(-w/2+i*w/7).toFixed(1)}" y="${-18+r*6.4}" width="${(w/7-.6).toFixed(1)}" height="5.2" fill="#DBA562"/>`}).join('')).join('')}<rect x="-34" y="-25" width="68" height="7" rx="3.5" fill="#EBBE80"/></g>`;
 const yball=(x,y,r,a,b)=>`<g transform="translate(${x} ${y})"><circle r="${r}" fill="${a}"/><g fill="none" stroke="${b}" stroke-width="${r*.11}" stroke-linecap="round"><path d="M${-r*.75} ${-r*.5}Q${r*.1} 0 ${-r*.6} ${r*.7}"/><path d="M${-r*.3} ${-r*.85}Q${r*.55} 0 ${-r*.1} ${r*.92}"/><path d="M${r*.2} ${-r*.9}Q${r*.95} 0 ${r*.4} ${r*.85}"/></g><path d="M${-r*.6} ${-r*.1}Q0 ${-r*.75} ${r*.75} ${-r*.3}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="${r*.1}" stroke-linecap="round"/></g>`;
 const stitch=(x,y,s,a='#FF9DBB',b='#86C3F3',la='#FFC9D8',lb='#BBDDF8')=>`<g transform="translate(${x} ${y}) scale(${s})">${[[-45,a,la,1],[45,b,lb,-1]].map(([r,c,l,q])=>`<g transform="translate(24 44) rotate(${r}) scale(${q} 1)"><path d="M0 0V-27.500A10.500 10.500 0 0 1 21 -27.500V0Z" fill="${c}"/><g stroke="${l}" stroke-width="2.200" stroke-linecap="round">${[-9,-17.500,-26].map(v=>`<path d="M5 ${v+2.5}L16 ${v-3}"/>`).join('')}</g></g>`).join('')}</g>`;
-const KORD=['Mint','Lil','Rose','But','Sky'],kcol=i=>KORD[((i%5)*2+Math.floor(i/5)*3)%5];
+const KORD=['Mint','Lil','Rose','But','Sky'],kcol=i=>{const r=Math.floor(i/5);return KORD[(kcolx(r,i%5)*2+r*3)%5]};
 const kicon=(w,cx,cy,s)=>`<svg x="${cx-s/2}" y="${cy-s/2}" width="${s}" height="${s}" viewBox="${VB[w]}">${P[w]}</svg>`;
 const kpatch=(w,cx,cy,r)=>`<circle cx="${cx+1}" cy="${cy+2.5}" r="${r}" fill="#3A2B4F" opacity=".18"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#FFFDF8"/><circle cx="${cx}" cy="${cy}" r="${r-3.5}" fill="none" stroke="#CDB8F0" stroke-width="1.6" stroke-dasharray="4 3.4" stroke-linecap="round"/>${kicon(w,cx,cy,r*1.28)}`;
+/* real knitting goes back and forth: one row to the right, the next to the left */
+const kback=r=>r%2===1,kcolx=(r,c)=>kback(r)?4-c:c;
 /* the squares of one row of five weeks; anything after this week is still bare yarn */
 function krow(r,y,h,view,cw,p){
   let s='';
-  for(let c=0;c<5;c++){const i=r*5+c,w=i+2,x=c*78,on=w<=cw&&w<=40;if(w>41)continue;
+  for(let c=0;c<5;c++){const i=r*5+c,w=i+2,x=kcolx(r,c)*78,on=w<=cw&&w<=40;if(w>41)continue;
     if(w===41){s+=cw>=40?`<rect x="${x}" y="${y}" width="78" height="${h}" fill="url(#${p}Cream)"/>${stitch(x+17,y+h/2-23,.92)}`:kbare(x,y,h);continue}
     s+=`<g data-w="${w}" class="sq">${on?`<rect x="${x}" y="${y}" width="78" height="${h}" fill="url(#${p}${kcol(i)})"/>${kpatch(w,x+39,y+39,w===view?31:26)}`:`<rect x="${x}" y="${y}" width="78" height="${h}" fill="#fff" fill-opacity="0"/>${kbare(x,y,h)}`}${w===view?`<rect x="${x+2}" y="${y+2}" width="74" height="${Math.min(h-4,74)}" rx="6" fill="none" stroke="#fff" stroke-width="4"/>`:''}</g>`}
   return s}
@@ -20,7 +22,7 @@ const kbare=(x,y,h)=>`<path d="${[10,22,34,46,58,70].map(d=>`M${x+d} ${y+8}V${y+
 /* the whole blanket, five squares across */
 function blanket(cw,p){
   let s='';const done=cw>=40,rows=done?8:Math.floor((cw-2)/5)+1,H=rows*74;
-  for(let i=0;i<rows*5;i++){const w=i+2,x=(i%5)*66,y=Math.floor(i/5)*74;
+  for(let i=0;i<rows*5;i++){const w=i+2,x=kcolx(Math.floor(i/5),i%5)*66,y=Math.floor(i/5)*74;
     if(w>cw&&w<41||w===41&&!done)continue;
     s+=w===41?`<rect x="${x}" y="${y}" width="66" height="74" fill="url(#${p}Cream)"/>${stitch(x+13,y+18,.82)}`:`<g data-w="${w}" class="sq" role="button" tabindex="0" aria-label="Week ${w}"><rect x="${x}" y="${y}" width="66" height="74" fill="url(#${p}${kcol(i)})"/>${kpatch(w,x+33,y+37,25)}</g>`}
   return `<svg viewBox="-9 -9 348 ${H+36}" class="kbl" role="group" aria-label="The blanket so far"><defs>${pats(p,.9)}</defs>${done?Array.from({length:33},(_,i)=>`<path d="M${5+i*10} ${H-4}v${16+(i%3)*2}" stroke="${['#FF9DBB','#FFDB8E','#86C3F3','#CDB8F0','#8FD3BC'][i%5]}" stroke-width="4" stroke-linecap="round"/>`).join(''):''}${s}${done?`<rect x="-3" y="-3" width="336" height="${H+6}" rx="8" fill="none" stroke="#FFF6E6" stroke-width="7"/>`:''}</svg>`}

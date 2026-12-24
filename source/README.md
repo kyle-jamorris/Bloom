@@ -33,6 +33,7 @@ The build also regenerates `worker/bloom-worker.js` (the file you paste into Clo
 src/
   messages/      The "A quiet word" messages. One line per week:  week | message
                  mom.txt  dad.txt  grandparent.txt  friends.txt        <- edit these freely
+                 paused.txt   Every sentence shown while Bloom is paused, one per line:  name | text
   data/
     weekly.txt       "What's happening" text + the practical tips for mom and dad
     produce.txt      Fruit/veg comparison, length and weight per week
@@ -80,6 +81,14 @@ build.mjs                 Builds everything
 - The answer lives only on the server (`g:<household>`), never in the synced data, and is sent only when someone finishes a game that was sent to them. Family can't be sent the game until the other parent has played.
 - Set it up in dad's app under More > Boy or girl? Mom's app shows nothing until it's sent to her.
 - Never put the real answer in this repo.
+
+## Pause Bloom
+
+- A quiet link under the due date in More. It hides everything about weeks and baby on both phones, stops weekly notices for the household, and gives family links a page that says only that it's resting. Appointments, care team, clinics and sharing keep working. The same spot turns it back on.
+- All the wording is in `src/messages/paused.txt`. A pastor and the founder should approve it before the pilot. Never say or guess why someone paused.
+- It is saved on the phone as `<pk>-rest` (1 or 0) and `<pk>-restu` (when it last changed), and in the household's `meta` as `rest` and `ru`. The newest change wins. Phones and servers that don't know these fields ignore them, and the server won't let an older phone switch a pause off by leaving them out.
+- `resting()` in `parent.js` and in the Worker is the only test for it. To hide or show something else while paused, look for `rest` there.
+- Update the Worker before the site. With the old Worker a pause works on that phone only, and the app says so.
 
 ## Weekly totals (optional)
 

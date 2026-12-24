@@ -12,8 +12,10 @@ const arr=(a,n)=>Array.isArray(a)?a.slice(0,n):[];
 const str=(s,n)=>typeof s==='string'?s.slice(0,n):'';
 function clean(d){
   d=d&&typeof d==='object'?d:{};const m=d.meta||{};
-  return{meta:{due:/^\d{4}-\d{2}-\d{2}$/.test(m.due)?m.due:'',src:str(m.src,120),u:+m.u||0},A:arr(d.A,300),P:arr(d.P,60),C:arr(d.C,60),inv:arr(d.inv,40)};
+  // rest and ru are Pause Bloom: on or off, and when it was last changed. Left out until someone uses it.
+  const ru=+m.ru||0;return{meta:{due:/^\d{4}-\d{2}-\d{2}$/.test(m.due)?m.due:'',src:str(m.src,120),u:+m.u||0,...(ru?{rest:+!!m.rest,ru}:{})},A:arr(d.A,300),P:arr(d.P,60),C:arr(d.C,60),inv:arr(d.inv,40)};
 }
+const resting=d=>!!(d.meta&&d.meta.rest);
 const live=d=>d.inv.filter(i=>i&&!i.del&&typeof i.tok==='string'&&i.tok.length>=16).map(i=>[i.tok,i.id]);
 
 // ---------- Notification wording (generated from src/data by build.mjs) ----------
@@ -97,12 +99,14 @@ async function notifyHousehold(env,hid){
   const K=env.BLOOM,rec=await K.get('h:'+hid,'json'),ns=await K.get('n:'+hid,'json');
   if(!ns)return;if(!rec){await K.delete('n:'+hid);return}
   const d=rec.data,due=d.meta&&d.meta.due;if(!due)return;
-  let dirty=false;const keep=[];
+  const rest=resting(d);let dirty=false;const keep=[];
   for(const s of ns.subs){
     let dead=false;const L=localNow(env,s.tz);
     const send=async m=>{let st=0;try{st=await sendPush(env,s,m)}catch(e){}if(st===404||st===410){dead=true;return false}return st>=200&&st<300};
     const cw=weekOn(due,L.date);
-    if(s.prefs.w&&cw>=3&&cw>s.lw&&L.hour>=9&&await send(weekMsg(s.role,cw))){s.lw=cw;dirty=true}
+    // Paused: no weekly notices for anyone in the household, and none saved up for later. Appointment reminders carry on.
+    if(rest){if(cw>s.lw){s.lw=cw;dirty=true}}
+    else if(s.prefs.w&&cw>=3&&cw>s.lw&&L.hour>=9&&await send(weekMsg(s.role,cw))){s.lw=cw;dirty=true}
     if(!dead&&s.prefs.a&&L.hour>=17){
       const tm=addDay(L.date,1);
       for(const a of d.A){if(!a||a.del||a.d!==tm)continue;const key=a.id+':'+a.d;if((s.ra||[]).includes(key))continue;if(await send(apptMsg(a,d))){s.ra=(s.ra||[]).concat(key).slice(-40);dirty=true}if(dead)break}
@@ -152,7 +156,7 @@ async function addUp(env,add){
 const later=(ctx,p)=>{p=p.catch(()=>{});if(ctx&&ctx.waitUntil)ctx.waitUntil(p)};
 const count=(env,ctx,fn)=>{if(env.COUNTS_KEY)later(ctx,fn())};
 const forget=(K,who)=>Promise.all(who.map(async x=>K.delete('seen:'+x)));
-const openLinks=d=>live(d).length;
+const openLinks=d=>resting(d)?0:live(d).length; // a paused household's links are left out
 async function readTotals(env){
   const K=env.BLOOM,mon=isoWeek(nowMs(env)).mon,weeks=[];
   for(let i=0;i<12;i++){const w=isoWeek(mon-i*6048e5),t=await K.get('counts:'+w.id,'json');
@@ -186,10 +190,12 @@ async fetch(req,env,ctx){
       if(req.method==='GET'){count(env,ctx,async()=>{if(await firstThisWeek(env,'h:'+hid))await addUp(env,{active:1})});return J({data:rec.data,rev:rec.rev})}
       if(req.method==='PUT'){
         const data=clean((await body()).data),old=new Map(live(rec.data)),nw=new Map(live(data));let made=0;
+        // A phone with an older Bloom doesn't send the pause, and must not switch it off.
+        const rm=rec.data.meta||{};if((rm.ru||0)>(data.meta.ru||0))Object.assign(data.meta,{rest:rm.rest,ru:rm.ru});
         for(const[t,id]of nw)if(!old.has(t)){const ex=await K.get('v:'+t,'json');if(ex&&ex.hid!==hid)return J({error:'token'},409);await K.put('v:'+t,JSON.stringify({hid,iid:id}));if(!ex)made++}
         const gone=[...old.keys()].filter(t=>!nw.has(t));for(const t of gone)await K.delete('v:'+t);
         await K.put('h:'+hid,JSON.stringify({ekh:rec.ekh,data,rev:rec.rev+1}));
-        count(env,ctx,async()=>{if(made)await addUp(env,{made});await forget(K,gone.map(t=>'v:'+t))});return J({rev:rec.rev+1});
+        count(env,ctx,async()=>{if(made)await addUp(env,{made});await forget(K,gone.map(t=>'v:'+t))});return J({rev:rec.rev+1,...(data.meta.ru?{ru:data.meta.ru}:{})});
       }
       if(req.method==='DELETE'){const toks=live(rec.data).map(x=>x[0]);for(const t of toks)await K.delete('v:'+t);await K.delete('h:'+hid);await K.delete('n:'+hid);await clearGame(K,hid);later(ctx,forget(K,['h:'+hid].concat(toks.map(t=>'v:'+t))));return J({ok:1})}
     }
@@ -197,6 +203,7 @@ async fetch(req,env,ctx){
       const hid=p[1],rec=await K.get('h:'+hid,'json');
       if(!rec)return J({error:'none'},404);
       if(await sha(req.headers.get('x-ek')||'')!==rec.ekh)return J({error:'key'},403);
+      if(resting(rec.data))return J({error:'none'},404); // no game while paused, on older phones too
       if(req.method==='GET'&&!p[2])return J(await gameState(K,hid));
       const b=req.method==='DELETE'?{}:await body(),role=b.role==='dad'?'dad':'mom',g=await K.get('g:'+hid,'json');
       if(req.method==='PUT'&&!p[2]){
@@ -256,7 +263,7 @@ async fetch(req,env,ctx){
         const b=await body(),id=b.endpoint?(await sha(str(b.endpoint,800))).slice(0,16):null,keep=[],results=[];
         for(const s of subs){
           if(id&&s.id!==id){keep.push(s);continue}
-          let st=0;try{st=await sendPush(env,s,{title:'Bloom test 🎉',body:'Notifications are working on this phone.',tag:'test'})}catch(e){}
+          let st=0;try{st=await sendPush(env,s,{title:resting(rec.data)?'Bloom test':'Bloom test 🎉',body:'Notifications are working on this phone.',tag:'test'})}catch(e){}
           results.push(st);if(st!==404&&st!==410)keep.push(s);
         }
         if(keep.length!==subs.length)await saveSubs(K,hid,keep);
@@ -268,6 +275,7 @@ async fetch(req,env,ctx){
       const rec=await K.get('h:'+ix.hid,'json');if(!rec)return J({error:'none'},404);
       const inv=rec.data.inv.find(i=>i&&i.id===ix.iid&&!i.del&&i.tok===p[1]);if(!inv)return J({error:'none'},404);
       if(req.method==='GET')count(env,ctx,async()=>{if(await firstThisWeek(env,'v:'+p[1]))await addUp(env,{opened:1})});
+      if(resting(rec.data))return req.method==='GET'?J({rest:1}):J({error:'not yet'},403);
       const sh=inv.sh||{},d=rec.data,out={name:str(inv.name,60),role:str(inv.role,30),due:d.meta.due,sh:{a:+!!sh.a,t:+!!sh.t,c:+!!sh.c}};
       const g=await K.get('g:'+ix.hid,'json'),sent=g&&g.guests&&g.guests[ix.iid];
       if(req.method==='POST'){

@@ -1,0 +1,35 @@
+# PAUSE BLOOM: every sentence someone reads because Bloom is paused, on mom's, dad's and family pages.
+#
+# TO APPROVE BEFORE THE PILOT: a pastor and the founder should both approve this wording.
+#
+# Format: name | text. Change the text freely. Keep the names, because the app looks them up.
+# Never say why Bloom is paused. People pause for different reasons, and the app doesn't know them.
+
+# The link under More, below the due date. Also the title and button of the sheet it opens.
+link | Pause Bloom
+# What the sheet says
+sheet | Bloom can go quiet for a while. The weekly pages and notices will stop for both of you, and family links will show a page that says it’s resting, with no reason given. Your appointments, care team and clinics will stay, and you can turn Bloom back on at any time.
+
+# The note on the Journey tab
+noteTitle | Bloom is resting
+note | There’s nothing you need to do here. Whatever today holds, God is near and you are loved.
+noteHelp | Your appointments and care team are still here. You can turn Bloom back on under More.
+# Added to the note only while the pause hasn't reached the server, for example with no signal
+waiting | Your partner’s phone and family links haven’t paused yet. Bloom will keep trying.
+
+# Under More, where the due date was. "back" is also the title and button of the sheet it opens.
+paused | Bloom is paused
+back | Turn Bloom back on
+backSheet | Bloom will pick up again for both of you, and family links will open as before.
+
+# Under More: family, notifications and the line at the bottom
+familyHint | Family links show a quiet page while Bloom is paused.
+sees | Sees a quiet page for now
+inviteHint | Choose what this person can see when Bloom is back on:
+notices | Get a reminder the evening before an appointment.
+footer | Bloom doesn’t replace a midwife or doctor. If anything worries you, call them.
+
+# What family and friends see while Bloom is paused
+family | This page is resting for now.
+# What family and friends see when a link has been closed for good, paused or not
+closed | This link isn’t active anymore. There’s nothing you need to do.

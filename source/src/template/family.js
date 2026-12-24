@@ -10,6 +10,8 @@ function installBanner(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)
 function gift(v){const g=v.g;if(!g)return '';return '<div class="gift"><h2>'+(g.done?'It’s a '+g.sex+'!':'A little game for you')+'</h2><p>'+(g.done?'Now you know our news.':'Help the lamb knit a blanket for baby. It takes about a minute.')+'</p><button class="btn" id="gplay">'+(g.done?'Play it again':'Play')+'</button></div>'}
 function playG(){openReveal({who:'friend',answer:async()=>{const r=await fetch(API+'/v/'+tok+'/answer',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});if(!r.ok)throw new Error(r.status);return (await r.json()).sex}},load)}
 function msg(t,x){app.innerHTML='<div class="intro"><span class="fruit">🌸</span><h1>Bloom</h1><p class="soft" style="margin-top:8px">'+t+'</p></div>'+(x||'')}
+// A page with no picture, no name and no week: for a paused household, and for a link that has been closed. Wording is in src/messages/paused.txt.
+function quiet(t){app.innerHTML='<div class="intro"><h1>Bloom</h1><p class="soft" style="margin-top:8px">'+t+'</p></div>'}
 function extra(v){
   let h='';const cl=id=>(v.clinics||[]).find(x=>x.id===+id),pv=id=>(v.team||[]).find(x=>x.id===+id),dn=a=>Math.round((parse(a.d)-today())/DAY);
   if(v.appts){const up=v.appts.filter(a=>a.d&&dn(a)>=0).sort((x,y)=>(x.d+x.t).localeCompare(y.d+y.t));
@@ -18,7 +20,8 @@ function extra(v){
   if(v.clinics&&v.clinics.length)h+='<div class="ph"><h2 class="sec">Clinics</h2></div>'+v.clinics.map(c=>`<div class="ai fv"><div class="pn">${PIN}</div><div class="ac"><b>${esc(c.name)}</b>${c.addr?`<span class="soft small">${esc(c.addr)}</span>`:''}<div class="acts" style="display:flex">${maps(c)}</div></div></div>`).join('');
   return h}
 function render(v){
-  V=v;due=parse(v.due);
+  V=v;if(v.rest){view=0;store.set(FK+'-seen','');quiet(REST.family);return}
+  due=parse(v.due);
   const left=Math.round((due-today())/DAY),g=Math.max(0,280-left),wk=Math.min(40,Math.floor(g/7)),dd=g%7,RF=v.role==='Grandparent'?RFG:RFF;
   if(!view)view=Math.max(2,wk);
   app.innerHTML='<h1 class="gr">Hello, '+esc(v.name)+' 💛</h1>'+gift(v)+installBanner()+HERO+'<div class="card dev"><div class="bb" id="baby"></div><div><h2>What’s happening</h2><p id="dev"></p></div></div><div class="card mom"><div class="rw" style="border:0;margin:0;padding:0"><small>A quiet word for you</small><p class="refl" id="refl"></p></div></div>'+extra(v)+'<footer>Shared with you by the baby’s parents. Bloom is a family keepsake, not medical advice.</footer>';
@@ -29,7 +32,7 @@ function render(v){
 }
 async function load(){
   try{const r=await fetch(API+'/v/'+tok);
-    if(r.status===404){store.set(FK+'-tok','');store.set(FK+'-cache','');tok='';msg('This invite link isn’t active anymore. Please ask the baby’s parents for a new one.');return}
+    if(r.status===404){store.set(FK+'-tok','');store.set(FK+'-cache','');tok='';quiet(REST.closed);return}
     if(!r.ok)throw 0;const v=await r.json();store.set(FK+'-cache',JSON.stringify(v));render(v)}
   catch(e){let c=null;try{c=JSON.parse(store.get(FK+'-cache')||'null')}catch(x){}if(c)render(c);else msg('We couldn’t load this right now. Check your connection and try again.')}
 }
@@ -39,5 +42,5 @@ function ask(){msg('Copy the invite link you were sent, then paste it here to op
   $('#pgo').onclick=()=>{const t=parseTok($('#pl').value);if(t.length<16){$('#pl').focus();return}tok=t;store.set(FK+'-tok',t);try{history.replaceState(null,'',location.pathname+'?t='+t)}catch(e){}load()}}
 const qs=new URLSearchParams(location.search),hsh=(location.hash||'').slice(1),found=qs.get('t')||(hsh.length>=16?hsh:'');
 if(found.length>=16){tok=found;store.set(FK+'-tok',found);try{history.replaceState(null,'',location.pathname+'?t='+found)}catch(e){}}else tok=store.get(FK+'-tok')||'';
-if(!API)msg('This page isn’t connected yet. Please ask the baby’s parents.');else if(!tok)ask();else load();
+if(!API)msg('This page isn’t connected yet. Please try again later.');else if(!tok)ask();else load();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok&&API&&V)load()});

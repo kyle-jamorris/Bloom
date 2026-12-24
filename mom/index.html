@@ -226,6 +226,7 @@ const pick=w=>{let r=D[0];for(const e of D)if(e[0]<=w)r=e;return r};
 const cm=v=>v<0.1?'microscopic':v<10?v.toFixed(1)+' cm':Math.round(v)+' cm';
 const inch=v=>v<0.1?'':(v/2.54).toFixed(1)+' in';
 const wt=g=>g<1?'under 1 g':g>=1000?(g/1000).toFixed(1)+' kg ('+(g/453.6).toFixed(1)+' lb)':g+' g ('+(g/28.35).toFixed(1)+' oz)';
+const REST={"link":"Pause Bloom","sheet":"Bloom can go quiet for a while. The weekly pages and notices will stop for both of you, and family links will show a page that says it’s resting, with no reason given. Your appointments, care team and clinics will stay, and you can turn Bloom back on at any time.","noteTitle":"Bloom is resting","note":"There’s nothing you need to do here. Whatever today holds, God is near and you are loved.","noteHelp":"Your appointments and care team are still here. You can turn Bloom back on under More.","waiting":"Your partner’s phone and family links haven’t paused yet. Bloom will keep trying.","paused":"Bloom is paused","back":"Turn Bloom back on","backSheet":"Bloom will pick up again for both of you, and family links will open as before.","familyHint":"Family links show a quiet page while Bloom is paused.","sees":"Sees a quiet page for now","inviteHint":"Choose what this person can see when Bloom is back on:","notices":"Get a reminder the evening before an appointment.","footer":"Bloom doesn’t replace a midwife or doctor. If anything worries you, call them.","family":"This page is resting for now.","closed":"This link isn’t active anymore. There’s nothing you need to do."};
 /* Knit the secret: a small gender reveal game.
    revealGame(el, {who:'mom'|'dad'|'friend', answer: async guess=>'girl'|'boy', tally, onDone, onClose})
    The answer is only asked for once the blanket is finished.
@@ -492,6 +493,13 @@ function revealGame(el,opt){
 let due=null,view=0,kicks=0;
 
 const PK='bloom';
+const TITLE=document.title;
+// ---- Pause Bloom ----
+// The switch and when it was last changed. They travel in the household's meta data as rest and ru, with their own time, so a new due date can't undo a pause.
+// Clearing "-seen" lets milestones that passed while paused go by quietly afterwards. All the wording is in src/messages/paused.txt.
+const resting=()=>store.get(PK+'-rest')==='1',restMeta=(rest,ru)=>ru?{rest:+!!rest,ru:+ru}:{};
+const setRest=(on,u)=>{store.set(PK+'-rest',on?'1':'0');store.set(PK+'-restu',u);store.set(PK+'-seen','')};
+const MOON='<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="57" fill="var(--glow)"/><path transform="translate(33 33) scale(2.25)" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="var(--soft)"/></svg>';
 function setup(msg,canCancel){
   app.innerHTML=`<div class="intro"><span class="fruit">🌸</span><h1>${canCancel?'Update your date':'Congratulations, mama'}</h1>
   <p class="soft" style="margin-top:8px">Let’s follow your baby, week by week.</p></div>
@@ -508,7 +516,7 @@ function setup(msg,canCancel){
   if($('#sjoin')){$('#sjoin').onclick=()=>{$('#sjbox').style.display='block';$('#sjc').focus()};
     $('#sjgo').onclick=async()=>{const m=$('#sjc').value.trim().match(/^BLOOM1\.([\w-]+)\.([\w-]+)$/);if(!m){$('#sjerr').textContent='That code doesn’t look right.';return}
       try{const r=await fetch(window.BLOOM_API.replace(/\/$/,'')+'/h/'+m[1],{headers:{'x-ek':m[2]}});if(!r.ok)throw 0;const d=(await r.json()).data||{},mt=d.meta||{};if(!mt.due)throw 0;
-        store.set(PK+'-hh',JSON.stringify({hid:m[1],ek:m[2]}));store.set(PK+'-due',mt.due);store.set(PK+'-src',mt.src||'');store.set(PK+'-metau',mt.u||0);store.set(PK+'-appts',JSON.stringify(d.A||[]));store.set(PK+'-team',JSON.stringify({p:d.P||[],c:d.C||[]}));store.set(PK+'-inv',JSON.stringify(d.inv||[]));due=parse(mt.due);view=null;main()}
+        store.set(PK+'-hh',JSON.stringify({hid:m[1],ek:m[2]}));store.set(PK+'-due',mt.due);store.set(PK+'-src',mt.src||'');store.set(PK+'-metau',mt.u||0);store.set(PK+'-appts',JSON.stringify(d.A||[]));store.set(PK+'-team',JSON.stringify({p:d.P||[],c:d.C||[]}));store.set(PK+'-inv',JSON.stringify(d.inv||[]));if(mt.ru)setRest(mt.rest,mt.ru);due=parse(mt.due);view=null;main()}
       catch(e){$('#sjerr').textContent='Couldn’t join with that code. Check it and your connection.'}}}
   if(canCancel){$('#dt').value=iso(due);$('#cancel').onclick=()=>main();pv()}
   $('#mode').onchange=()=>{const m=$('#mode').value;$('#agebox').style.display=m==='ivf'?'block':'none';$('#dtl').textContent=m==='ivf'?'Transfer date':m==='lmp'?'First day of last period':'Due date'};
@@ -523,11 +531,12 @@ function setup(msg,canCancel){
 }
 
 function main(){
-  const left=Math.round((due-today())/DAY),g=Math.max(0,280-left),wk=Math.min(40,Math.floor(g/7)),dd=g%7;
+  const left=Math.round((due-today())/DAY),g=Math.max(0,280-left),wk=Math.min(40,Math.floor(g/7)),dd=g%7,cw=Math.max(2,wk),rest=resting();
+  document.title=rest?'Bloom':TITLE;
   if(view===null)view=Math.max(2,wk);
   const dueTxt=due.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   const C=2*Math.PI*112;
-  app.innerHTML=`<div class="pg on" id="pg-j"><h1 class="gr">Hello, mama 💗</h1><div id="gift"></div>
+  app.innerHTML=`<div class="pg on" id="pg-j">${rest?`<h1 class="gr">${REST.noteTitle}</h1><div class="card"><p>${REST.note}</p><p class="soft small" style="margin-top:10px">${REST.noteHelp}</p><p class="soft small" id="qst" style="margin-top:10px"></p></div>`:`<h1 class="gr">Hello, mama 💗</h1><div id="gift"></div>
   <section class="hero">
   <div class="hrow"><div><div class="wk" id="wk"></div><div class="sub" id="sub"></div></div><span class="pill" id="pill"></span></div>
   <div id="celeb"></div>
@@ -541,30 +550,32 @@ function main(){
 <div id="next"></div><div id="nudge"></div>
   
 <div class="card dev"><div class="bb" id="baby"></div><div><h2>What’s happening</h2><p id="dev"></p></div></div>
-  <div class="card mom"><h2>For you, mama</h2><p id="mom"></p><div class="rw"><small>A quiet word</small><p class="refl" id="refl"></p></div></div>
+  <div class="card mom"><h2>For you, mama</h2><p id="mom"></p><div class="rw"><small>A quiet word</small><p class="refl" id="refl"></p></div></div>`}
   </div><div class="pg" id="pg-a"><div class="ph"><h1 class="gr">Appointments</h1><button class="btn sm" id="aopen">+ Add</button></div>
   <div id="alist"></div>
   <p class="soft small" style="margin-top:6px">Reminders appear here when you open Bloom. Use Add to Google Calendar for phone alerts.</p>
-  <div class="sheet" id="s-a" role="dialog" aria-modal="true" aria-labelledby="s-a-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-a-t">New appointment</h2><button class="link" data-close>Close</button></div><p class="soft small" style="margin-top:10px">Quick add</p><div class="chips" id="chips"></div><label class="fl" for="at">What</label><input type="text" id="at" placeholder="Appointment (e.g. OB checkup)"><label class="fl" for="ad">Date</label><input type="date" id="ad"><label class="fl" for="atm">Time (optional)</label><input type="time" id="atm"><label class="fl" for="ap">Provider (optional)</label><select id="ap"></select><label class="fl" for="ac">Clinic (optional)</label><select id="ac"></select><p class="hint2" id="ahint"></p><div class="arow"><button class="btn" id="aadd">Add appointment</button></div></div></div>
+  <div class="sheet" id="s-a" role="dialog" aria-modal="true" aria-labelledby="s-a-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-a-t">New appointment</h2><button class="link" data-close>Close</button></div>${rest?'':'<p class="soft small" style="margin-top:10px">Quick add</p><div class="chips" id="chips"></div>'}<label class="fl" for="at">What</label><input type="text" id="at" placeholder="Appointment${rest?'':' (e.g. OB checkup)'}"><label class="fl" for="ad">Date</label><input type="date" id="ad"><label class="fl" for="atm">Time (optional)</label><input type="time" id="atm"><label class="fl" for="ap">Provider (optional)</label><select id="ap"></select><label class="fl" for="ac">Clinic (optional)</label><select id="ac"></select><p class="hint2" id="ahint"></p><div class="arow"><button class="btn" id="aadd">Add appointment</button></div></div></div>
   </div><div class="pg" id="pg-m"><h1 class="gr">More</h1>
-  <div class="card due"><div><b id="dueline"></b><span class="soft small" id="srcline"></span></div><button class="link" id="chg">Change</button></div>
+  ${rest?`<div class="card due"><b>${REST.paused}</b><button class="link" id="qopen">${REST.back}</button></div>`:`<div class="card due"><div><b id="dueline"></b><span class="soft small" id="srcline"></span></div><button class="link" id="chg">Change</button></div>
+  <button class="link" id="qopen" style="color:var(--soft);margin:-10px 0 0 8px">${REST.link}</button>`}
+  <div class="sheet" id="s-q" role="dialog" aria-modal="true" aria-labelledby="s-q-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-q-t">${rest?REST.back:REST.link}</h2><button class="link" data-close>Close</button></div><p style="margin-top:12px">${rest?REST.backSheet:REST.sheet}</p><div class="arow"><button class="btn" id="qgo">${rest?REST.back:REST.link}</button></div></div></div>
   <div class="ph"><h2 class="sec">Family</h2><button class="btn sm" id="iopen">+ Invite</button></div><p class="soft small" id="ihint" style="margin:-4px 0 10px"></p><div id="ilist"></div>
   <div class="card" id="syncc" style="margin-top:14px"><h2>Sharing</h2><p class="soft small" id="syncst"></p><div class="acts" style="display:flex" id="syncb"></div></div>
-  <div class="card" id="ncard" style="margin-top:14px"><h2>Notifications</h2><p class="soft small" id="nst"></p><div id="nopts" style="display:none"><label class="ck"><input type="checkbox" id="nw">When a new week unlocks</label><label class="ck"><input type="checkbox" id="na">The evening before an appointment</label></div><div class="acts" style="display:flex" id="nb"></div></div>
-  <div class="card" id="gcard" style="margin-top:14px;display:none"><h2>Boy or girl?</h2><p class="soft small" id="gst"></p><div class="acts" style="display:flex" id="gb"></div></div>
-  <div class="sheet" id="s-g" role="dialog" aria-modal="true" aria-labelledby="s-g-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-g-t">Boy or girl?</h2><button class="link" data-close>Close</button></div><p style="margin-top:12px">Pick the answer. It stays hidden on the server, and nobody sees it until they play the game.</p><div class="gpick"><button class="g" data-gs="girl" aria-pressed="false">Girl</button><button class="b" data-gs="boy" aria-pressed="false">Boy</button></div><p class="err" id="gerr"></p><div class="arow"><button class="btn" id="gsave">Save it</button></div></div></div>
+  <div class="card" id="ncard" style="margin-top:14px"><h2>Notifications</h2><p class="soft small" id="nst"></p><div id="nopts" style="display:none">${rest?'':'<label class="ck"><input type="checkbox" id="nw">When a new week unlocks</label>'}<label class="ck"><input type="checkbox" id="na">The evening before an appointment</label></div><div class="acts" style="display:flex" id="nb"></div></div>
+  ${rest?'':`<div class="card" id="gcard" style="margin-top:14px;display:none"><h2>Boy or girl?</h2><p class="soft small" id="gst"></p><div class="acts" style="display:flex" id="gb"></div></div>
+  <div class="sheet" id="s-g" role="dialog" aria-modal="true" aria-labelledby="s-g-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-g-t">Boy or girl?</h2><button class="link" data-close>Close</button></div><p style="margin-top:12px">Pick the answer. It stays hidden on the server, and nobody sees it until they play the game.</p><div class="gpick"><button class="g" data-gs="girl" aria-pressed="false">Girl</button><button class="b" data-gs="boy" aria-pressed="false">Boy</button></div><p class="err" id="gerr"></p><div class="arow"><button class="btn" id="gsave">Save it</button></div></div></div>`}
   <div class="ph"><h2 class="sec">Care team</h2><button class="btn sm" id="popen">+ Add</button></div><div id="plist"></div>
   <div class="ph"><h2 class="sec">Clinics</h2><button class="btn sm" id="copen">+ Add</button></div><div id="clist"></div>
-  <div class="sheet" id="s-i" role="dialog" aria-modal="true" aria-labelledby="s-i-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-i-t">Invite someone</h2><button class="link" data-close>Close</button></div><div id="iform"><label class="fl" for="in">Name</label><input type="text" id="in" placeholder="e.g. Grandma Sue"><label class="fl" for="ir">Who are they?</label><select id="ir"></select><p class="soft small" style="margin-top:14px"><b>Baby development is always shared.</b> Choose anything extra:</p><label class="ck"><input type="checkbox" id="ia">Upcoming appointments</label><label class="ck"><input type="checkbox" id="it">Care team (names and roles)</label><label class="ck"><input type="checkbox" id="ic">Clinics and addresses</label><p class="soft small">Phone numbers are never shared.</p><div class="arow"><button class="btn" id="iadd">Create link</button></div></div>
+  <div class="sheet" id="s-i" role="dialog" aria-modal="true" aria-labelledby="s-i-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-i-t">Invite someone</h2><button class="link" data-close>Close</button></div><div id="iform"><label class="fl" for="in">Name</label><input type="text" id="in" placeholder="e.g. Grandma Sue"><label class="fl" for="ir">Who are they?</label><select id="ir"></select><p class="soft small" style="margin-top:14px">${rest?REST.inviteHint:'<b>Baby development is always shared.</b> Choose anything extra:'}</p><label class="ck"><input type="checkbox" id="ia">Upcoming appointments</label><label class="ck"><input type="checkbox" id="it">Care team (names and roles)</label><label class="ck"><input type="checkbox" id="ic">Clinics and addresses</label><p class="soft small">Phone numbers are never shared.</p><div class="arow"><button class="btn" id="iadd">Create link</button></div></div>
   <div id="ires" style="display:none"><p style="margin-top:12px">Send this link to <b id="irn"></b>. Anyone who has it can see what you chose to share. When they open it on an iPhone, the page shows how to add it to their Home Screen.</p><input type="text" id="ilk" readonly style="margin-top:10px"><div class="arow"><button class="btn" id="icp">Copy link</button><button class="btn alt" id="ish">Share</button></div><button class="link" id="idone" style="display:block;margin:10px auto 0">Done</button></div></div></div>
   <div class="sheet" id="s-j" role="dialog" aria-modal="true" aria-labelledby="s-j-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-j-t">Join with a code</h2><button class="link" data-close>Close</button></div><label class="fl" for="jc">Pairing code from your partner</label><input type="text" id="jc" placeholder="BLOOM1.…" autocapitalize="off" autocorrect="off"><p class="pv" id="jerr"></p><div class="arow"><button class="btn" id="jadd">Join</button></div></div></div>
   <div class="sheet" id="s-p" role="dialog" aria-modal="true" aria-labelledby="s-p-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-p-t">New provider</h2><button class="link" data-close>Close</button></div><div class="chips" id="rchips"></div><label class="fl" for="pr">Role</label><select id="pr"></select><label class="fl" for="pn">Name</label><input type="text" id="pn" placeholder="e.g. Dr. Rivera"><label class="fl" for="pph">Phone (optional)</label><input type="tel" id="pph" placeholder="(555) 555-5555"><label class="fl" for="pc">Clinic (optional)</label><select id="pc"></select><div class="arow"><button class="btn" id="padd">Add provider</button></div></div></div>
   <div class="sheet" id="s-c" role="dialog" aria-modal="true" aria-labelledby="s-c-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-c-t">New clinic</h2><button class="link" data-close>Close</button></div><label class="fl" for="cn">Clinic name</label><input type="text" id="cn" placeholder="e.g. Valley Women’s Health"><label class="fl" for="ca">Address</label><input type="text" id="ca" placeholder="Street, city, state"><div class="arow"><button class="btn" id="cadd">Add clinic</button></div></div></div>
-  <div class="card" id="kcard"><div class="row"><div><h2>Kick counter</h2><p class="soft small">Count until you feel 10 movements. If it takes over 2 hours, or movement slows or changes, call your provider right away.</p></div>
+  ${rest?`<footer>${REST.footer}</footer>`:`<div class="card" id="kcard"><div class="row"><div><h2>Kick counter</h2><p class="soft small">Count until you feel 10 movements. If it takes over 2 hours, or movement slows or changes, call your provider right away.</p></div>
   <button class="kick" id="kick" aria-label="Count a kick">🦶</button></div><p class="big" id="kc" style="font-size:26px;margin-top:8px"></p><p class="soft small" id="kn" style="margin-top:6px"></p><button class="link" id="kreset">Start over</button></div>
-  <footer>Sizes are averages and every baby grows differently. Bloom doesn’t replace your midwife or doctor, so call them with any worry.</footer></div><nav class="tabs" aria-label="Main"><button data-t="a" aria-label="Appointments"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span>Appointments</span></button><button class="home on" data-t="j" aria-label="Journey" aria-current="page"><i class="ic" id="ticon"></i><span>Journey</span></button><button data-t="m" aria-label="More"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg><span>More</span></button></nav>`;
-  $('#dueline').textContent='Due '+dueTxt;$('#srcline').textContent=store.get('bloom-src')||'';
-  const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-7*w));return x},fd2=w=>sh(w).toLocaleDateString(undefined,{month:'short',day:'numeric'}),stg=$('#stage');
+  <footer>Sizes are averages and every baby grows differently. Bloom doesn’t replace your midwife or doctor, so call them with any worry.</footer>`}</div><nav class="tabs" aria-label="Main"><button data-t="a" aria-label="Appointments"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span>Appointments</span></button><button class="home on" data-t="j" aria-label="Journey" aria-current="page"><i class="ic" id="ticon"></i><span>Journey</span></button><button data-t="m" aria-label="More"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg><span>More</span></button></nav>`;
+  if(!rest){$('#dueline').textContent='Due '+dueTxt;$('#srcline').textContent=store.get('bloom-src')||'';$('#chg').onclick=()=>{setup('',true)}}
+  if(!rest)(()=>{const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-7*w));return x},fd2=w=>sh(w).toLocaleDateString(undefined,{month:'short',day:'numeric'}),stg=$('#stage');
   MS.forEach(([w])=>{const d=document.createElement('i');d.dataset.w=w;d.style.left=((w-2)/38*100)+'%';$('#dots').appendChild(d)});
   const step=n=>{const v=Math.max(2,Math.min(40,view+n));if(v!==view){view=v;upd()}};
   $('#prev').onclick=()=>step(-1);$('#nxt').onclick=()=>step(1);
@@ -603,16 +614,17 @@ function main(){
   const CE=MS.concat([[14,'Welcome to trimester 2!','Many moms feel a burst of energy from here.'],[28,'Welcome to trimester 3!','The home stretch begins.'],[37,'Full term!','Baby is considered full term. Any day now.']]).sort((a,b)=>a[0]-b[0]);
   const lc=CE.filter(c=>c[0]<=cw).pop(),seen=store.get('bloom-seen');
   function celebrate(c){$('#celeb').innerHTML='<div class="cel"><b>'+(MS.includes(c)?'Milestone reached: ':'')+c[1]+'</b><span>'+c[2]+'</span><button class="link" id="cx">Dismiss</button></div>';$('#cx').onclick=()=>{$('#celeb').innerHTML=''};burst()}
-  if(seen===null)store.set('bloom-seen',lc?lc[0]:0);else if(lc&&lc[0]>+seen){store.set('bloom-seen',lc[0]);celebrate(lc)}
+  if(!seen)store.set('bloom-seen',lc?lc[0]:0);else if(lc&&lc[0]>+seen){store.set('bloom-seen',lc[0]);celebrate(lc)}
 
+  upd();if(wk<2)$('#pill').textContent='Very early days. Your journey begins here.'})();
   const TO=['a','j','m'],tabs=document.querySelectorAll('.tabs button');let curT='j';
   const go=(t,dir)=>{if(dir===undefined)dir=Math.sign(TO.indexOf(t)-TO.indexOf(curT));curT=t;document.querySelectorAll('.pg').forEach(p=>{const on=p.id==='pg-'+t;p.classList.toggle('on',on);p.classList.remove('fl','fr');if(on&&dir)p.classList.add(dir>0?'fr':'fl')});tabs.forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0)};
-  tabs.forEach(b=>b.onclick=()=>go(b.dataset.t));$('#next').onclick=e=>{if(!e.target.closest('a'))go('a')};$('#ticon').innerHTML=baby(cw,'t');
+  tabs.forEach(b=>b.onclick=()=>go(b.dataset.t));if(!rest)$('#next').onclick=e=>{if(!e.target.closest('a'))go('a')};$('#ticon').innerHTML=rest?MOON:baby(cw,'t');
   window.__bloomGo=d=>{const i=TO.indexOf(curT)+d;if(i>=0&&i<TO.length)go(TO[i],d)};
   if(!window.__bloomSw){window.__bloomSw=1;let sx=0,sy=0,sk=false;document.addEventListener('touchstart',e=>{sk=!!e.target.closest('.stage,input,select,textarea,.sheet,.chips,.tabs,#rvbox');sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});document.addEventListener('touchend',e=>{if(sk||!window.__bloomGo||!document.querySelector('.pg'))return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;window.__bloomGo(dx<0?1:-1)})}
-  $('#chg').onclick=()=>{setup('',true)};
+  $('#qopen').onclick=()=>openSh('s-q');$('#qgo').onclick=()=>{setRest(!rest,Math.max(Date.now(),(+store.get(PK+'-restu')||0)+1));view=null;main();window.scrollTo(0,0)};
 
-  if(wk<24)$('#kcard').style.display='none';
+  if(!rest){if(wk<24)$('#kcard').style.display='none';
   let ks=0,ke=0,kn=0,iv=null;
   const mm=t=>{const s=Math.floor(t/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
   const kr=()=>{const el=(ke||Date.now())-ks;
@@ -621,7 +633,7 @@ function main(){
     else{$('#kc').textContent=kn+' of 10 · '+mm(el);$('#kn').textContent=el>72e5?'Over 2 hours with fewer than 10 movements. Call your provider right away.':''}};
   
   $('#kick').onclick=()=>{if(kn>=10)return;if(!ks){ks=Date.now();iv=setInterval(kr,1000)}kn++;if(kn>=10){ke=Date.now();clearInterval(iv)}kr()};
-  $('#kreset').onclick=()=>{clearInterval(iv);ks=ke=kn=0;kr()};kr();
+  $('#kreset').onclick=()=>{clearInterval(iv);ks=ke=kn=0;kr()};kr();}
   const KT='bloom-team',ROLES=['Reproductive endocrinologist (REI)','OB/GYN','Midwife','Nurse practitioner (NP)','Doula','Pediatrician','Lactation consultant','Other'],COL=['#8FD3BC','#FFB8CB','#CDB8F0','#FFDB8E','#9CCBF2','#F6B38E'];
   let T={p:[],c:[]};try{T=JSON.parse(store.get(KT)||'')||T}catch(e){}
   T.p=T.p||[];T.c=T.c||[];
@@ -644,7 +656,7 @@ function main(){
   const openSh=id=>$('#'+id).classList.add('show'),closeSh=id=>$('#'+id).classList.remove('show');
   let edP=null,edC=null,A=[],ed=null;try{A=JSON.parse(store.get('bloom-appts')||'[]')}catch(e){}
   const save=()=>{store.set('bloom-appts',JSON.stringify(A));syncSoon()};
-  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>({'s-a':reset,'s-p':rstP,'s-c':rstC,'s-i':rstI,'s-g':rstG,'s-j':()=>closeSh('s-j')})[b.closest('.sheet').id]());
+  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>({'s-a':reset,'s-p':rstP,'s-c':rstC,'s-i':rstI,'s-g':rstG,'s-j':()=>closeSh('s-j'),'s-q':()=>closeSh('s-q')})[b.closest('.sheet').id]());
   ['plist','clist','alist','ilist'].forEach(id=>{const el=$('#'+id),tg=e=>{const r=e.target.closest('.ai');if(!r||e.target.closest('a,button'))return;r.classList.toggle('open');r.setAttribute('aria-expanded',r.classList.contains('open'))};el.addEventListener('click',tg);el.addEventListener('keydown',e=>{if(e.target.closest('a,button')||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();tg(e)})});
   $('#pr').innerHTML=ROLES.map(r=>'<option>'+r+'</option>').join('');
   const sg=ivf?[ROLES[0],ROLES[1]]:[ROLES[1],ROLES[2]];
@@ -677,11 +689,11 @@ function main(){
     A.sort((x,y)=>(x.d+(x.t||'')).localeCompare(y.d+(y.t||'')));
     const up=A.filter(a=>!a.del&&days(a)>=0),n=up[0],gc=a=>`<a class="ab2 cal" href="${gcal(a)}" target="_blank" rel="noopener">${I.cal}Add to Google Calendar</a>`;
     $('#alist').innerHTML=up.length?up.map(a=>{const c=cl(a.c),pr=pv2(a.p),dt=parse(a.d),w=[pr?esc(pr.name):'',c?esc(c.name):''].filter(Boolean).join(' · ');return `<div class="ai" tabindex="0" role="button" aria-expanded="false"><div class="dbk"><small>${dt.toLocaleDateString(undefined,{month:'short'}).toUpperCase()}</small><b>${dt.getDate()}</b></div><div class="ac"><b>${esc(a.n)}</b><span class="soft small">${when(a).replace(/^\w+, \w+ \d+/,dt.toLocaleDateString(undefined,{weekday:'short'}))} · ${rel(a)}</span>${w?`<span class="soft small">${w}</span>`:''}<div class="acts">${gc(a)}${c?maps(c):''}<button class="ab2" data-e="${a.id}">${I.edit}Edit</button><button class="ab2 del" data-d="${a.id}" aria-label="Delete ${esc(a.n)}">${I.del}Delete</button></div></div><i class="chev">›</i></div>`}).join(''):'<p class="soft small">Nothing scheduled yet. Tap + Add.</p>';
-    $('#next').innerHTML=n?`<div class="nextb${days(n)<=3?' soon':''}"><b>Next: ${esc(n.n)}</b><br>${when(n)} (${rel(n)})${cl(n.c)?'<br>At '+esc(cl(n.c).name):''}<br>${gc(n)}</div>`:'';
+    if($('#next'))$('#next').innerHTML=n?`<div class="nextb${days(n)<=3?' soon':''}"><b>Next: ${esc(n.n)}</b><br>${when(n)} (${rel(n)})${cl(n.c)?'<br>At '+esc(cl(n.c).name):''}<br>${gc(n)}</div>`:'';
     $('#alist').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(!confirm('Delete this appointment?'))return;{const x=A.find(y=>y.id===+b.dataset.d);x.del=true;x.u=Date.now()}save();rA()});
     $('#alist').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const a=A.find(x=>x.id===+b.dataset.e);ed=a.id;$('#at').value=a.n;$('#ad').value=a.d;$('#atm').value=a.t||'';setv($('#ap'),a.p||'');setv($('#ac'),a.c||'');$('#aadd').textContent='Save changes';$('#s-a-t').textContent='Edit appointment';openSh('s-a')});
   }
-  [['OB checkup',0],['Anatomy scan',20],['Glucose test',26],['Group B strep test',36]].forEach(([t,w])=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{$('#at').value=t;if(w){const x=new Date(due);x.setDate(x.getDate()-(280-7*w));$('#ad').value=iso(x)}$('#ad').focus()};$('#chips').appendChild(b)});
+  if(!rest)[['OB checkup',0],['Anatomy scan',20],['Glucose test',26],['Group B strep test',36]].forEach(([t,w])=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{$('#at').value=t;if(w){const x=new Date(due);x.setDate(x.getDate()-(280-7*w));$('#ad').value=iso(x)}$('#ad').focus()};$('#chips').appendChild(b)});
   $('#aadd').onclick=()=>{const n=$('#at').value.trim(),d=$('#ad').value;if(!n){$('#at').focus();return}if(!d){$('#ad').focus();return}const o={n:n.slice(0,60),d,t:$('#atm').value,p:$('#ap').value,c:$('#ac').value};if(ed)Object.assign(A.find(x=>x.id===ed),o,{u:Date.now()});else A.push(Object.assign({id:Date.now(),u:Date.now()},o));save();reset();rA()};
   rT();rA();
   let hh=null,INV=[],syncT=null,syncing=false,GM=null,gp='';
@@ -691,7 +703,7 @@ function main(){
   const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0,cj=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((r,x)=>(r[x]=v[x],r),{}):v);
   const mrg=(a,b)=>{const m=new Map();a.concat(b).forEach(x=>{const o=m.get(x.id);if(!o||(x.u||0)>(o.u||0))m.set(x.id,x)});return[...m.values()].sort(byId)};
   const setSt=t=>{const e=$('#syncst');if(e)e.textContent=t};
-  const snap=()=>({meta:{due:store.get(PK+'-due')||'',src:store.get(PK+'-src')||'',u:+store.get(PK+'-metau')||0},A:A.slice().sort(byId),P:T.p.slice().sort(byId),C:T.c.slice().sort(byId),inv:INV.slice().sort(byId)});
+  const snap=()=>({meta:{due:store.get(PK+'-due')||'',src:store.get(PK+'-src')||'',u:+store.get(PK+'-metau')||0,...restMeta(resting(),store.get(PK+'-restu'))},A:A.slice().sort(byId),P:T.p.slice().sort(byId),C:T.c.slice().sort(byId),inv:INV.slice().sort(byId)});
   const persist=()=>{store.set(KT,JSON.stringify(T));store.set(PK+'-appts',JSON.stringify(A));store.set(PK+'-inv',JSON.stringify(INV))};
   const syncSoon=()=>{if(!API||!hh)return;clearTimeout(syncT);syncT=setTimeout(sync,900)};
   async function sync(){
@@ -703,15 +715,18 @@ function main(){
       const rd=(await r.json()).data||{},rm=rd.meta||{};
       A=mrg(A,rd.A||[]);T.p=mrg(T.p,rd.P||[]);T.c=mrg(T.c,rd.C||[]);INV=mrg(INV,rd.inv||[]);
       if((rm.u||0)>(+store.get(PK+'-metau')||0)&&rm.due){reload=rm.due!==store.get(PK+'-due');store.set(PK+'-due',rm.due);store.set(PK+'-src',rm.src||'');store.set(PK+'-metau',rm.u)}
+      if((rm.ru||0)>(+store.get(PK+'-restu')||0)){reload=reload||!!rm.rest!==resting();setRest(rm.rest,rm.ru)}
       persist();
-      const mine=snap(),theirs={meta:{due:rm.due||'',src:rm.src||'',u:rm.u||0},A:(rd.A||[]).slice().sort(byId),P:(rd.P||[]).slice().sort(byId),C:(rd.C||[]).slice().sort(byId),inv:(rd.inv||[]).slice().sort(byId)};
-      if(cj(mine)!==cj(theirs)){const w=await fetch(API+'/h/'+hh.hid,{method:'PUT',headers:{'x-ek':hh.ek,'content-type':'application/json'},body:JSON.stringify({data:mine})});if(!w.ok)throw new Error('saving failed: '+w.status)}
-      setSt('Synced just now');
-    }catch(e){console.error('Bloom sync',e);setSt('Couldn’t sync: '+(e&&e.message?e.message:String(e)))}
+      const mine=snap(),theirs={meta:{due:rm.due||'',src:rm.src||'',u:rm.u||0,...restMeta(rm.rest,rm.ru)},A:(rd.A||[]).slice().sort(byId),P:(rd.P||[]).slice().sort(byId),C:(rd.C||[]).slice().sort(byId),inv:(rd.inv||[]).slice().sort(byId)};
+      let ru=rm.ru;if(cj(mine)!==cj(theirs)){const w=await fetch(API+'/h/'+hh.hid,{method:'PUT',headers:{'x-ek':hh.ek,'content-type':'application/json'},body:JSON.stringify({data:mine})});if(!w.ok)throw new Error('saving failed: '+w.status);ru=(await w.json()).ru}
+      if(ru)store.set(PK+'-restok',ru);rQ();setSt('Synced just now');
+    }catch(e){rQ();console.error('Bloom sync',e);setSt('Couldn’t sync: '+(e&&e.message?e.message:String(e)))}
     finally{syncing=false}
     if(reload){due=parse(store.get(PK+'-due'));view=null;main();return}
     rT();rA();rI();loadG();
   }
+  // Says so until the server confirms a pause, because until then the other phone and family links carry on as before.
+  function rQ(){const e=$('#qst');if(e)e.textContent=hh&&store.get(PK+'-restok')!==store.get(PK+'-restu')?REST.waiting:''}
   const copyTxt=t=>{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).catch(()=>prompt('Copy this:',t));prompt('Copy this:',t)};
   function rS(){
     const b=$('#syncb');b.innerHTML='';
@@ -719,7 +734,7 @@ function main(){
     if(!API)setSt('Sharing isn’t set up yet.');
     else if(!hh){setSt('Sharing is off. Turn it on to sync with your partner and invite family.');mk('Turn on sharing','cal',startSync);mk('I have a code','',()=>{$('#jc').value='';$('#jerr').textContent='';openSh('s-j')})}
     else{if(!$('#syncst').textContent)setSt('Sharing is on.');mk('Send partner code','cal',shareCode);mk('Sync now','',sync);mk('Turn off and delete shared data','del',stopSync)}
-    $('#ihint').textContent=hh?'Each person gets their own link and sees only what you choose.':'Turn on sharing below to invite family.';
+    $('#ihint').textContent=hh&&resting()?REST.familyHint:hh?'Each person gets their own link and sees only what you choose.':'Turn on sharing below to invite family.';
     rP();
   }
   async function startSync(){
@@ -749,16 +764,16 @@ function main(){
   function rstI(){edI=null;$('#in').value='';setv($('#ir'),FR[0]);['ia','it','ic'].forEach(x=>$('#'+x).checked=false);$('#iadd').textContent='Create link';$('#s-i-t').textContent='Invite someone';$('#iform').style.display='';$('#ires').style.display='none';closeSh('s-i')}
   function rI(){
     const L=live(INV);
-    $('#ilist').innerHTML=L.length?L.map(i=>`<div class="ai" tabindex="0" role="button" aria-expanded="false"><div class="av" style="background:${COL[(FR.indexOf(i.role)+1)%COL.length]}">${esc(ini(i.name))}</div><div class="ac"><b>${esc(i.name)}</b><span class="soft small">${esc(i.role)}</span><span class="soft small">Sees: ${shSum(i)}</span>${gLine(i)}<div class="acts">${gSend(i)}<button class="ab2 cal" data-ic="${i.id}">${I.copy}Copy link</button>${navigator.share?`<button class="ab2" data-is="${i.id}">Share</button>`:''}<button class="ab2" data-ie="${i.id}">${I.edit}Edit</button><button class="ab2 del" data-ix="${i.id}" aria-label="Remove ${esc(i.name)}">${I.del}Remove</button></div></div><i class="chev">›</i></div>`).join(''):'<p class="soft small">No one invited yet.</p>';
+    $('#ilist').innerHTML=L.length?L.map(i=>`<div class="ai" tabindex="0" role="button" aria-expanded="false"><div class="av" style="background:${COL[(FR.indexOf(i.role)+1)%COL.length]}">${esc(ini(i.name))}</div><div class="ac"><b>${esc(i.name)}</b><span class="soft small">${esc(i.role)}</span><span class="soft small">${resting()?REST.sees:'Sees: '+shSum(i)}</span>${resting()?'':gLine(i)}<div class="acts">${resting()?'':gSend(i)}<button class="ab2 cal" data-ic="${i.id}">${I.copy}Copy link</button>${navigator.share?`<button class="ab2" data-is="${i.id}">Share</button>`:''}<button class="ab2" data-ie="${i.id}">${I.edit}Edit</button><button class="ab2 del" data-ix="${i.id}" aria-label="Remove ${esc(i.name)}">${I.del}Remove</button></div></div><i class="chev">›</i></div>`).join(''):'<p class="soft small">No one invited yet.</p>';
     const g=id=>INV.find(x=>x.id===+id);
     $('#ilist').querySelectorAll('[data-ig]').forEach(b=>b.onclick=()=>sendG([b.dataset.ig]));
     $('#ilist').querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{copyTxt(fam()+'?t='+g(b.dataset.ic).tok);b.lastChild.textContent='Copied'});
-    $('#ilist').querySelectorAll('[data-is]').forEach(b=>b.onclick=()=>navigator.share({title:'Bloom',text:gWait(b.dataset.is)?'There’s a little game in our baby app now. See if you can finish the blanket!':'Follow our baby’s journey. When it opens, tap Share, then Add to Home Screen to keep it handy.',url:fam()+'?t='+g(b.dataset.is).tok}).catch(()=>{}));
+    $('#ilist').querySelectorAll('[data-is]').forEach(b=>b.onclick=()=>navigator.share({title:'Bloom',text:resting()?undefined:gWait(b.dataset.is)?'There’s a little game in our baby app now. See if you can finish the blanket!':'Follow our baby’s journey. When it opens, tap Share, then Add to Home Screen to keep it handy.',url:fam()+'?t='+g(b.dataset.is).tok}).catch(()=>{}));
     $('#ilist').querySelectorAll('[data-ie]').forEach(b=>b.onclick=()=>{const i=g(b.dataset.ie);edI=i.id;$('#in').value=i.name;setv($('#ir'),i.role);$('#ia').checked=!!(i.sh&&i.sh.a);$('#it').checked=!!(i.sh&&i.sh.t);$('#ic').checked=!!(i.sh&&i.sh.c);$('#iadd').textContent='Save changes';$('#s-i-t').textContent='Edit invite';openSh('s-i')});
     $('#ilist').querySelectorAll('[data-ix]').forEach(b=>b.onclick=()=>{if(!confirm('Remove this person? Their link will stop working.'))return;const i=g(b.dataset.ix);i.del=true;i.tok='';i.u=Date.now();saveI();rI();sync()});
     rN();
   }
-  function showLink(inv){const u=fam()+'?t='+inv.tok;$('#irn').textContent=inv.name;$('#ilk').value=u;$('#iform').style.display='none';$('#ires').style.display='block';$('#s-i-t').textContent='Link ready';$('#icp').textContent='Copy link';$('#ish').style.display=navigator.share?'':'none';$('#icp').onclick=()=>{copyTxt(u);$('#icp').textContent='Copied'};$('#ish').onclick=()=>navigator.share({title:'Bloom',text:'Follow our baby’s journey. When it opens, tap Share, then Add to Home Screen to keep it handy.',url:u}).catch(()=>{});$('#idone').onclick=rstI;rI()}
+  function showLink(inv){const u=fam()+'?t='+inv.tok;$('#irn').textContent=inv.name;$('#ilk').value=u;$('#iform').style.display='none';$('#ires').style.display='block';$('#s-i-t').textContent='Link ready';$('#icp').textContent='Copy link';$('#ish').style.display=navigator.share?'':'none';$('#icp').onclick=()=>{copyTxt(u);$('#icp').textContent='Copied'};$('#ish').onclick=()=>navigator.share({title:'Bloom',text:resting()?undefined:'Follow our baby’s journey. When it opens, tap Share, then Add to Home Screen to keep it handy.',url:u}).catch(()=>{});$('#idone').onclick=rstI;rI()}
   $('#iopen').onclick=()=>{if(!hh){setSt('Turn on sharing first, then you can invite family.');const c=$('#syncc');if(c&&c.scrollIntoView)c.scrollIntoView({behavior:'smooth',block:'center'});return}rstI();openSh('s-i')};
   $('#iadd').onclick=()=>{const n=$('#in').value.trim();if(!n){$('#in').focus();return}const sh={a:+$('#ia').checked,t:+$('#it').checked,c:+$('#ic').checked},o={name:n.slice(0,60),role:$('#ir').value,sh,u:Date.now()};if(edI){Object.assign(INV.find(x=>x.id===edI),o);saveI();rstI();rI();return}const inv=Object.assign({id:Date.now(),tok:rndT()},o);INV.push(inv);saveI();clearTimeout(syncT);sync();showLink(inv)};
   function rN(){const e=$('#nudge');if(!e)return;if(!API||live(INV).length||store.get(PK+'-nudge')){e.innerHTML='';return}e.innerHTML='<div class="nudge"><b>Share the journey</b><span>Invite grandparents and friends to follow along. You choose what each person sees.</span><div class="acts" style="display:flex"><button class="ab2 cal" id="ngo">Set up sharing</button><button class="ab2" id="nno">Not now</button></div></div>';$('#ngo').onclick=()=>{go('m');const t=$('#syncc');if(t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'start'})};$('#nno').onclick=()=>{store.set(PK+'-nudge','1');rN()}}
@@ -792,8 +807,8 @@ function main(){
     else if(!pushOK())nSt('This browser can’t receive notifications.');
     else if(!hh)nSt('Turn on sharing above first. Notifications come from the same server.');
     else if(Notification.permission==='denied')nSt('Notifications are blocked for Bloom. On iPhone, remove Bloom from your Home Screen and add it again to be asked again.');
-    else if(NP.on&&Notification.permission==='granted'){$('#nw').checked=!!NP.w;$('#na').checked=!!NP.a;$('#nopts').style.display='block';nSt(msg||'Notifications are on for this phone.');mk('Send a test','cal',testPush);mk('Turn off','',offPush)}
-    else{nSt(msg||'Get a gentle nudge when a new week unlocks and the evening before appointments.');mk('Turn on notifications','cal',onPush)}
+    else if(NP.on&&Notification.permission==='granted'){if($('#nw'))$('#nw').checked=!!NP.w;$('#na').checked=!!NP.a;$('#nopts').style.display='block';nSt(msg||'Notifications are on for this phone.');mk('Send a test','cal',testPush);mk('Turn off','',offPush)}
+    else{nSt(msg||resting()&&REST.notices||'Get a gentle nudge when a new week unlocks and the evening before appointments.');mk('Turn on notifications','cal',onPush)}
   }
   async function onPush(){
     try{
@@ -811,7 +826,7 @@ function main(){
       const j=await r.json();rP(j.sent?'Test sent. It should arrive within a few seconds.':'The test didn’t go through'+(j.results&&j.results.length?' (push service answered '+j.results.join(', ')+')':'')+'. Try turning notifications off and on again.')}
     catch(e){rP('Couldn’t send a test: '+errTxt(e))}
   }
-  ['nw','na'].forEach(id=>$('#'+id).onchange=async()=>{NP[id==='nw'?'w':'a']=+$('#'+id).checked;saveNP();try{const sub=REG&&await REG.pushManager.getSubscription();if(sub)await putSub(sub)}catch(e){rP('Couldn’t save that change: '+errTxt(e))}});
+  ['nw','na'].filter(id=>$('#'+id)).forEach(id=>$('#'+id).onchange=async()=>{NP[id==='nw'?'w':'a']=+$('#'+id).checked;saveNP();try{const sub=REG&&await REG.pushManager.getSubscription();if(sub)await putSub(sub)}catch(e){rP('Couldn’t save that change: '+errTxt(e))}});
   if(canPush()){
     navigator.serviceWorker.register('sw.js').then(async r=>{REG=r;rP();
       try{await getKey()}catch(e){}
@@ -821,7 +836,7 @@ function main(){
   // ---- Boy or girl: the reveal game. The answer stays on the server and is never part of the synced data. ----
   const THEM=ROLE==='dad'?'mom':'dad',SHE=ROLE==='dad'?'She':'He',HER=ROLE==='dad'?'her':'him';
   async function gapi(path,method,b){const r=await fetch(API+'/g/'+hh.hid+path,{method:method||'GET',headers:{'x-ek':hh.ek,'content-type':'application/json'},body:b?JSON.stringify(Object.assign({role:ROLE},b)):undefined});if(!r.ok)throw Object.assign(new Error('the server answered '+r.status),{status:r.status});return r.json()}
-  async function loadG(){if(!API||!hh){GM=null;rG();return}try{GM=await gapi('')}catch(e){}rG();rI()}
+  async function loadG(){if(!API||!hh||resting()){GM=null;rG();return}try{GM=await gapi('')}catch(e){}rG();rI()}
   const act=async(fn,msg)=>{try{const r=await fn();if(r&&'set' in r)GM=r;rG(typeof msg==='function'?msg(r):msg);rI()}catch(e){console.error('Bloom game',e);rG('That didn’t work: '+errTxt(e)+'. Check your connection and try again.')}};
   const playG=()=>openReveal({who:ROLE,answer:async guess=>(await gapi('/answer','POST',{guess})).sex},loadG);
   const sendG=ids=>act(()=>gapi('/send','POST',{ids}),'Sent. It’s on their page now, and it only says “a little game.” Text them so they open it.');
@@ -849,14 +864,9 @@ function main(){
     mk('Try the game','',playG);mk((ROLE==='dad'?'Mom':'Dad')+' already knows','',()=>{if(confirm('Skip '+HER+' and go straight to sending the game to family?'))act(()=>gapi('/send','POST',{who:'partner',known:1}))});mk('Start over','del',over);
   }
   document.querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{gp=b.dataset.gs;document.querySelectorAll('[data-gs]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#gsave').textContent='Yes, it’s a '+gp;$('#gerr').textContent=''});
-  $('#gsave').onclick=async()=>{if(!gp){$('#gerr').textContent='Pick boy or girl first.';return}try{GM=await gapi('','PUT',{sex:gp});rstG();rG();rI()}catch(e){$('#gerr').textContent=e.status===409?'This is already set on the other phone.':'Couldn’t save it: '+errTxt(e)}};
+  if(!rest)$('#gsave').onclick=async()=>{if(!gp){$('#gerr').textContent='Pick boy or girl first.';return}try{GM=await gapi('','PUT',{sex:gp});rstG();rG();rI()}catch(e){$('#gerr').textContent=e.status===409?'This is already set on the other phone.':'Couldn’t save it: '+errTxt(e)}};
   rS();rI();rN();rG();sync();window.__bloomSync=sync;
-  if(!window.__bloomVisL){window.__bloomVisL=1;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.__bloomSync)window.__bloomSync()})}
-
-
-
-  upd();
-  if(wk<2)$('#pill').textContent='Very early days. Your journey begins here.';
+  if(!window.__bloomVisL){window.__bloomVisL=1;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.__bloomSync)window.__bloomSync()});window.addEventListener('online',()=>{if(window.__bloomSync)window.__bloomSync()})}
 }
 
 const saved=store.get('bloom-due');

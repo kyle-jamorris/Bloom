@@ -1,0 +1,14 @@
+{
+  "name": "bloom",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test",
+    "site": "node build.mjs && cp -R dist/. .."
+  },
+  "devDependencies": {
+    "http_ece": "^1.2.1",
+    "jsdom": "^31.0.1"
+  }
+}

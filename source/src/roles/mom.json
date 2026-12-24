@@ -1,0 +1,33 @@
+{
+ "dir": "mom",
+ "pk": "bloom",
+ "title": "Bloom – Your pregnancy journey",
+ "appleTitle": "Bloom",
+ "manifestName": "Bloom",
+ "tips": "mom",
+ "messages": "mom",
+ "setupEmoji": "🌸",
+ "congrats": "mama",
+ "greeting": "Hello, mama 💗",
+ "practicalTitle": "For you, mama",
+ "apptPlaceholder": "OB checkup",
+ "theme": {
+  "bg": "#F4EFFB",
+  "ink": "#3A2B4F",
+  "soft": "#7A6A91",
+  "rose": "#E5628A",
+  "line": "#E4DAF2",
+  "glow": "#FFE3EE",
+  "dbg": "#1D1630",
+  "dcard": "#2A2142",
+  "dink": "#F3ECFF",
+  "dsoft": "#B5A6D0",
+  "drose": "#FF86A9",
+  "dline": "#3E3260",
+  "dglow": "#4A2B4E",
+  "shadow": "rgba(229,98,138,.18)",
+  "sky1": "#4A3F86",
+  "sky2": "#B79BDB"
+ },
+ "setupIntro": "Let’s follow your baby, week by week."
+}

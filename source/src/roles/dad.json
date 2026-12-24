@@ -1,0 +1,33 @@
+{
+ "dir": "dad",
+ "pk": "bloomdad",
+ "title": "Bloom Dad",
+ "appleTitle": "Bloom Dad",
+ "manifestName": "Bloom Dad",
+ "tips": "dad",
+ "messages": "dad",
+ "setupEmoji": "🧸",
+ "congrats": "dad",
+ "greeting": "Hey, dad 💙",
+ "practicalTitle": "How you can help",
+ "apptPlaceholder": "ultrasound with her",
+ "theme": {
+  "bg": "#EAF4FB",
+  "ink": "#1F3550",
+  "soft": "#5E7490",
+  "rose": "#2F7DBF",
+  "line": "#D3E3F3",
+  "glow": "#DCEEFF",
+  "dbg": "#0F2031",
+  "dcard": "#1A3248",
+  "dink": "#E8F3FF",
+  "dsoft": "#9FB9D3",
+  "drose": "#6FB4F2",
+  "dline": "#2C4660",
+  "dglow": "#24435F",
+  "shadow": "rgba(47,125,191,.18)",
+  "sky1": "#1F4E79",
+  "sky2": "#7FB6D9"
+ },
+ "setupIntro": "Enter the same date she did, so you’re always on the same week."
+}

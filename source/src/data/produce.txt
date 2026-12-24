@@ -1,0 +1,40 @@
+# Size comparison per week:  week | name | length in cm | weight in grams
+2 | pinpoint | 0 | 0
+3 | pinpoint | 0 | 0
+4 | poppy seed | 0.1 | 0
+5 | apple seed | 0.3 | 0
+6 | lentil | 0.6 | 0
+7 | blueberry | 1 | 0.5
+8 | kidney bean | 1.6 | 1
+9 | grape | 2.3 | 2
+10 | kumquat | 3.1 | 4
+11 | strawberry | 4.1 | 7
+12 | lime | 5.4 | 14
+13 | peach | 7.4 | 23
+14 | lemon | 8.7 | 43
+15 | apple | 10.1 | 70
+16 | avocado | 11.6 | 100
+17 | pear | 13 | 140
+18 | bell pepper | 14.2 | 190
+19 | tomato | 15.3 | 240
+20 | carrot | 25.6 | 300
+21 | pomegranate | 26.7 | 360
+22 | mango | 27.8 | 430
+23 | grapefruit | 28.9 | 500
+24 | ear of corn | 30 | 600
+25 | cauliflower | 34.6 | 660
+26 | head of lettuce | 35.6 | 760
+27 | broccoli | 36.6 | 875
+28 | eggplant | 37.6 | 1005
+29 | butternut squash | 38.6 | 1150
+30 | cabbage | 39.9 | 1320
+31 | coconut | 41.1 | 1500
+32 | spaghetti squash | 42.4 | 1700
+33 | pineapple | 43.7 | 1920
+34 | cantaloupe | 45 | 2150
+35 | honeydew | 46.2 | 2380
+36 | romaine lettuce | 47.4 | 2620
+37 | leek | 48.6 | 2860
+38 | pumpkin | 49.8 | 3080
+39 | mini watermelon | 50.7 | 3290
+40 | watermelon | 51.2 | 3460

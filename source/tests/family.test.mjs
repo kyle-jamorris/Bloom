@@ -17,8 +17,10 @@ test('iPhone install tip shows once in Safari, never in the installed app',async
 });
 test('paste screen opens a link from the clipboard; removed links explain themselves',async()=>{
   const p=fam('',w=>Object.defineProperty(w.navigator,'clipboard',{value:{readText:()=>Promise.resolve('https://x.test/family/?t='+A)}}));await tick(200);assert.ok(p.q('#pl'));p.q('#ppb').click();await tick(50);p.q('#pgo').click();await tick(300);assert.equal(p.q('.gr').textContent,'Hello, Grandma Sue 💛');
-  const bad=fam('?t='+'Z'.repeat(22));await tick(300);assert.match(bad.q('.intro p').textContent,/isn’t active anymore/);assert.equal(bad.w.localStorage.getItem('bloomfam-tok'),'');
+  const bad=fam('?t='+'Z'.repeat(22));await tick(300);assert.match(bad.q('.intro').textContent,/^This page is resting\.There’s nothing you need to do\./);assert.equal(bad.w.localStorage.getItem('bloomfam-tok'),'');
 });
-test('the last page seen still opens offline',async()=>{
-  const o=fam('',w=>{w.localStorage.setItem('bloomfam-tok',A);w.localStorage.setItem('bloomfam-cache',JSON.stringify({name:'Cached',role:'Friend',due:iso(inDays(151)),sh:{}}));w.fetch=()=>Promise.reject(new Error('offline'))});await tick(200);assert.equal(o.q('.gr').textContent,'Hello, Cached 💛');
+test('with no signal a relative sees a plain page, never a saved week, and it loads once the signal is back',async()=>{
+  let real;const o=fam('',w=>{w.localStorage.setItem('bloomfam-tok',A);w.localStorage.setItem('bloomfam-cache',JSON.stringify({name:'Cached',role:'Friend',due:iso(inDays(151)),sh:{}}));real=w.fetch;w.fetch=()=>Promise.reject(new Error('offline'))});assert.equal(o.q('#app').textContent,'');await tick(200);
+  assert.equal(o.q('#app').textContent,'We can’t load this page right now.');assert.equal(o.w.localStorage.getItem('bloomfam-cache'),'','the copy an older version saved is cleared');
+  o.w.fetch=real;o.w.dispatchEvent(new o.w.Event('online'));await tick(300);assert.equal(o.q('.gr').textContent,'Hello, Grandma Sue 💛');assert.equal(o.w.localStorage.getItem('bloomfam-cache'),'');assert.deepEqual(o.errs,[]);
 });

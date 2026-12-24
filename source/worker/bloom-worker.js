@@ -10,12 +10,14 @@ const rnd=n=>b64u(crypto.getRandomValues(new Uint8Array(n)));
 const sha=async s=>b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))));
 const arr=(a,n)=>Array.isArray(a)?a.slice(0,n):[];
 const str=(s,n)=>typeof s==='string'?s.slice(0,n):'';
+// Pause the app: p is when the latest pause began. m, d and f are the pause that mom, dad and family were turned back on from. Quiet means p is newer.
+// Merging keeps the larger number of each, so nothing that arrives late, or from an older phone that leaves this out, can undo a pause.
+const restMax=(a,b)=>Object.fromEntries(['p','m','d','f'].map(k=>[k,Math.max(+(a||{})[k]||0,+(b||{})[k]||0)]));
+const quiet=(d,who)=>{const r=restMax(d.meta&&d.meta.rest);return r.p>r[who]};
 function clean(d){
   d=d&&typeof d==='object'?d:{};const m=d.meta||{};
-  // rest and ru are Pause Bloom: on or off, and when it was last changed. Left out until someone uses it.
-  const ru=+m.ru||0;return{meta:{due:/^\d{4}-\d{2}-\d{2}$/.test(m.due)?m.due:'',src:str(m.src,120),u:+m.u||0,...(ru?{rest:+!!m.rest,ru}:{})},A:arr(d.A,300),P:arr(d.P,60),C:arr(d.C,60),inv:arr(d.inv,40)};
+  const rest=restMax(m.rest);return{meta:{due:/^\d{4}-\d{2}-\d{2}$/.test(m.due)?m.due:'',src:str(m.src,120),u:+m.u||0,...(rest.p?{rest}:{})},A:arr(d.A,300),P:arr(d.P,60),C:arr(d.C,60),inv:arr(d.inv,40)};
 }
-const resting=d=>!!(d.meta&&d.meta.rest);
 const live=d=>d.inv.filter(i=>i&&!i.del&&typeof i.tok==='string'&&i.tok.length>=16).map(i=>[i.tok,i.id]);
 
 // ---------- Notification wording (generated from src/data by build.mjs) ----------
@@ -81,7 +83,7 @@ async function vapidAuth(env,endpoint){
   return 'vapid t='+h+'.'+b+'.'+b64u(sig)+', k='+v.pub;
 }
 async function sendPush(env,sub,msg){
-  const r=await fetch(sub.endpoint,{method:'POST',headers:{Authorization:await vapidAuth(env,sub.endpoint),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'86400',Urgency:'normal'},body:await encryptPush(sub,JSON.stringify(msg))});
+  const r=await fetch(sub.endpoint,{method:'POST',headers:{Authorization:await vapidAuth(env,sub.endpoint),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'14400',Urgency:'normal'},body:await encryptPush(sub,JSON.stringify(msg))});
   return r.status;
 }
 const PUSH_HOST=/(^|\.)(push\.apple\.com|googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
@@ -99,17 +101,18 @@ async function notifyHousehold(env,hid){
   const K=env.BLOOM,rec=await K.get('h:'+hid,'json'),ns=await K.get('n:'+hid,'json');
   if(!ns)return;if(!rec){await K.delete('n:'+hid);return}
   const d=rec.data,due=d.meta&&d.meta.due;if(!due)return;
-  const rest=resting(d);let dirty=false;const keep=[];
+  let dirty=false;const keep=[];
   for(const s of ns.subs){
     let dead=false;const L=localNow(env,s.tz);
     const send=async m=>{let st=0;try{st=await sendPush(env,s,m)}catch(e){}if(st===404||st===410){dead=true;return false}return st>=200&&st<300};
     const cw=weekOn(due,L.date);
-    // Paused: no weekly notices for anyone in the household, and none saved up for later. Appointment reminders carry on.
-    if(rest){if(cw>s.lw){s.lw=cw;dirty=true}}
+    // Paused: no weekly notices, none saved up for later, and they stay off afterwards until this parent turns them on again.
+    const q=quiet(d,s.role==='dad'?'d':'m');if(q){if(cw>s.lw||s.prefs.w){s.lw=Math.max(s.lw,cw);s.prefs.w=0;dirty=true}}
     else if(s.prefs.w&&cw>=3&&cw>s.lw&&L.hour>=9&&await send(weekMsg(s.role,cw))){s.lw=cw;dirty=true}
     if(!dead&&s.prefs.a&&L.hour>=17){
       const tm=addDay(L.date,1);
-      for(const a of d.A){if(!a||a.del||a.d!==tm)continue;const key=a.id+':'+a.d;if((s.ra||[]).includes(key))continue;if(await send(apptMsg(a,d))){s.ra=(s.ra||[]).concat(key).slice(-40);dirty=true}if(dead)break}
+      for(const a of d.A){if(!a||a.del||a.d!==tm||q&&!(a.u>d.meta.rest.p))continue; // while paused, only what was added or changed since
+        const key=a.id+':'+a.d;if((s.ra||[]).includes(key))continue;if(await send(apptMsg(a,d))){s.ra=(s.ra||[]).concat(key).slice(-40);dirty=true}if(dead)break}
     }
     if(dead)dirty=true;else keep.push(s);
   }
@@ -156,7 +159,7 @@ async function addUp(env,add){
 const later=(ctx,p)=>{p=p.catch(()=>{});if(ctx&&ctx.waitUntil)ctx.waitUntil(p)};
 const count=(env,ctx,fn)=>{if(env.COUNTS_KEY)later(ctx,fn())};
 const forget=(K,who)=>Promise.all(who.map(async x=>K.delete('seen:'+x)));
-const openLinks=d=>resting(d)?0:live(d).length; // a paused household's links are left out
+const openLinks=d=>quiet(d,'f')?0:live(d).length; // links that are paused are left out
 async function readTotals(env){
   const K=env.BLOOM,mon=isoWeek(nowMs(env)).mon,weeks=[];
   for(let i=0;i<12;i++){const w=isoWeek(mon-i*6048e5),t=await K.get('counts:'+w.id,'json');
@@ -190,12 +193,11 @@ async fetch(req,env,ctx){
       if(req.method==='GET'){count(env,ctx,async()=>{if(await firstThisWeek(env,'h:'+hid))await addUp(env,{active:1})});return J({data:rec.data,rev:rec.rev})}
       if(req.method==='PUT'){
         const data=clean((await body()).data),old=new Map(live(rec.data)),nw=new Map(live(data));let made=0;
-        // A phone with an older Bloom doesn't send the pause, and must not switch it off.
-        const rm=rec.data.meta||{};if((rm.ru||0)>(data.meta.ru||0))Object.assign(data.meta,{rest:rm.rest,ru:rm.ru});
+        const rest=restMax(rec.data.meta&&rec.data.meta.rest,data.meta.rest);if(rest.p)data.meta.rest=rest;
         for(const[t,id]of nw)if(!old.has(t)){const ex=await K.get('v:'+t,'json');if(ex&&ex.hid!==hid)return J({error:'token'},409);await K.put('v:'+t,JSON.stringify({hid,iid:id}));if(!ex)made++}
         const gone=[...old.keys()].filter(t=>!nw.has(t));for(const t of gone)await K.delete('v:'+t);
         await K.put('h:'+hid,JSON.stringify({ekh:rec.ekh,data,rev:rec.rev+1}));
-        count(env,ctx,async()=>{if(made)await addUp(env,{made});await forget(K,gone.map(t=>'v:'+t))});return J({rev:rec.rev+1,...(data.meta.ru?{ru:data.meta.ru}:{})});
+        count(env,ctx,async()=>{if(made)await addUp(env,{made});await forget(K,gone.map(t=>'v:'+t))});return J({rev:rec.rev+1,...(rest.p?{p:rest.p}:{})});
       }
       if(req.method==='DELETE'){const toks=live(rec.data).map(x=>x[0]);for(const t of toks)await K.delete('v:'+t);await K.delete('h:'+hid);await K.delete('n:'+hid);await clearGame(K,hid);later(ctx,forget(K,['h:'+hid].concat(toks.map(t=>'v:'+t))));return J({ok:1})}
     }
@@ -203,7 +205,7 @@ async fetch(req,env,ctx){
       const hid=p[1],rec=await K.get('h:'+hid,'json');
       if(!rec)return J({error:'none'},404);
       if(await sha(req.headers.get('x-ek')||'')!==rec.ekh)return J({error:'key'},403);
-      if(resting(rec.data))return J({error:'none'},404); // no game while paused, on older phones too
+      if(quiet(rec.data,'m')||quiet(rec.data,'d'))return J({error:'none'},404); // no game while either parent is paused, on older phones too
       if(req.method==='GET'&&!p[2])return J(await gameState(K,hid));
       const b=req.method==='DELETE'?{}:await body(),role=b.role==='dad'?'dad':'mom',g=await K.get('g:'+hid,'json');
       if(req.method==='PUT'&&!p[2]){
@@ -251,8 +253,8 @@ async fetch(req,env,ctx){
         const b=await body();if(!b.sub||!okSub(b.sub))return J({error:'bad subscription'},400);
         const id=(await sha(b.sub.endpoint)).slice(0,16),cur=subs.find(s=>s.id===id),rest=subs.filter(s=>s.id!==id);
         if(!cur&&rest.length>=6)return J({error:'too many devices'},409);
-        const pr=b.prefs||{};
-        rest.push({id,endpoint:b.sub.endpoint,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth},role:b.role==='dad'?'dad':'mom',tz:goodTz(str(b.tz,60)),prefs:{w:+!!pr.w,a:+!!pr.a},lw:cur?cur.lw:Math.max(0,Math.min(40,+b.cw||0)),ra:cur?cur.ra:[],ts:nowMs(env)});
+        const pr=b.prefs||{},cw=Math.max(0,Math.min(40,+b.cw||0)); // weekly notices start from the week the phone is in, also when switched back on
+        rest.push({id,endpoint:b.sub.endpoint,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth},role:b.role==='dad'?'dad':'mom',tz:goodTz(str(b.tz,60)),prefs:{w:+!!pr.w,a:+!!pr.a},lw:!cur?cw:pr.w&&!cur.prefs.w?Math.max(cur.lw,cw):cur.lw,ra:cur?cur.ra:[],ts:nowMs(env)});
         await saveSubs(K,hid,rest);return J({ok:1,devices:rest.length});
       }
       if(req.method==='DELETE'){
@@ -263,7 +265,7 @@ async fetch(req,env,ctx){
         const b=await body(),id=b.endpoint?(await sha(str(b.endpoint,800))).slice(0,16):null,keep=[],results=[];
         for(const s of subs){
           if(id&&s.id!==id){keep.push(s);continue}
-          let st=0;try{st=await sendPush(env,s,{title:resting(rec.data)?'Bloom test':'Bloom test 🎉',body:'Notifications are working on this phone.',tag:'test'})}catch(e){}
+          let st=0;try{st=await sendPush(env,s,{title:quiet(rec.data,s.role==='dad'?'d':'m')?'Bloom test':'Bloom test 🎉',body:'Notifications are working on this phone.',tag:'test'})}catch(e){}
           results.push(st);if(st!==404&&st!==410)keep.push(s);
         }
         if(keep.length!==subs.length)await saveSubs(K,hid,keep);
@@ -275,7 +277,8 @@ async fetch(req,env,ctx){
       const rec=await K.get('h:'+ix.hid,'json');if(!rec)return J({error:'none'},404);
       const inv=rec.data.inv.find(i=>i&&i.id===ix.iid&&!i.del&&i.tok===p[1]);if(!inv)return J({error:'none'},404);
       if(req.method==='GET')count(env,ctx,async()=>{if(await firstThisWeek(env,'v:'+p[1]))await addUp(env,{opened:1})});
-      if(resting(rec.data))return req.method==='GET'?J({rest:1}):J({error:'not yet'},403);
+      // Paused, or two weeks past the due date: the page only learns that it's resting.
+      if(quiet(rec.data,'f')||dayNum(rec.data.meta.due)+14<=Math.floor(nowMs(env)/864e5))return req.method==='GET'?J({rest:1}):J({error:'not yet'},403);
       const sh=inv.sh||{},d=rec.data,out={name:str(inv.name,60),role:str(inv.role,30),due:d.meta.due,sh:{a:+!!sh.a,t:+!!sh.t,c:+!!sh.c}};
       const g=await K.get('g:'+ix.hid,'json'),sent=g&&g.guests&&g.guests[ix.iid];
       if(req.method==='POST'){

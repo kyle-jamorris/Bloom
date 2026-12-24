@@ -33,7 +33,8 @@ The build also regenerates `worker/bloom-worker.js` (the file you paste into Clo
 src/
   messages/      The "A quiet word" messages. One line per week:  week | message
                  mom.txt  dad.txt  grandparent.txt  friends.txt        <- edit these freely
-                 paused.txt   Every sentence shown while Bloom is paused, one per line:  name | text
+                 paused.txt   Every sentence about pausing the app, one per line:  name | text
+                 loss.txt     The two pages for families after a loss. Needs approval
   data/
     weekly.txt       "What's happening" text + the practical tips for mom and dad
     produce.txt      Fruit/veg comparison, length and weight per week
@@ -70,7 +71,7 @@ build.mjs                 Builds everything
 ## Notifications
 
 - Work on iPhone only in the **installed** Home Screen app (iOS 16.4+), and only after sharing is turned on, because the server sends them.
-- What's sent: a notice at or after 9am local time on the day a new week unlocks, and a reminder at or after 5pm the evening before an appointment. Each phone picks either or both in More > Notifications.
+- What's sent: a notice at or after 9am local time on the day a new week unlocks, and a reminder at or after 5pm the evening before an appointment. Each phone picks either or both in More > Notifications. A notice that can't be delivered within four hours is dropped.
 - The server needs an hourly **Cron Trigger** (`0 * * * *`) on the Worker. It creates its own notification keys on first use and stores them in KV under `cfg:vapid`. Deleting that key breaks every phone's subscription until each turns notifications off and on again.
 - Wording for the weekly notice lives in `weekMsg` in `worker/bloom-worker.src.js`; the fruit names and milestones come from `src/data` automatically.
 - Deploy order matters: update the Worker first, then the site. The new app asks the server for `/k` and `/n/…`, which the old Worker doesn't have.
@@ -82,13 +83,18 @@ build.mjs                 Builds everything
 - Set it up in dad's app under More > Boy or girl? Mom's app shows nothing until it's sent to her.
 - Never put the real answer in this repo.
 
-## Pause Bloom
+## Pause the app
 
-- A quiet link under the due date in More. It hides everything about weeks and baby on both phones, stops weekly notices for the household, and gives family links a page that says only that it's resting. Appointments, care team, clinics and sharing keep working. The same spot turns it back on.
-- All the wording is in `src/messages/paused.txt`. A pastor and the founder should approve it before the pilot. Never say or guess why someone paused.
-- It is saved on the phone as `<pk>-rest` (1 or 0) and `<pk>-restu` (when it last changed), and in the household's `meta` as `rest` and `ru`. The newest change wins. Phones and servers that don't know these fields ignore them, and the server won't let an older phone switch a pause off by leaving them out.
-- `resting()` in `parent.js` and in the Worker is the only test for it. To hide or show something else while paused, look for `rest` there.
-- Update the Worker before the site. With the old Worker a pause works on that phone only, and the app says so.
+- A small link under the due date in More. One tap quiets both parents' phones, their notices and every family page. It never asks why and tells no one. Nothing is deleted.
+- Coming back is separate. Each parent turns on only their own phone, and family pages have their own button under More > Family. Weekly notices stay off until that parent turns them on again.
+- While paused, appointments, care team, clinics and sharing keep working. A reminder goes out only for an appointment added or changed after the pause.
+- The pause screen links to two short pages, "If there's been a loss" and "When to call your provider."
+- **Wording:** `src/messages/paused.txt` for everything about pausing, `src/messages/loss.txt` for those two pages. **Neither is approved yet.** The top of each file says who has to say yes.
+- **How it's stored:** `rest` in the household's `meta`, and `<pk>-rest` on the phone: `p` is when the latest pause began, and `m`, `d` and `f` are the pause that mom, dad and family were turned back on from. Someone is quiet while `p` is newer than theirs. Merging keeps the larger number of each. Phones and servers that don't know the field leave it alone.
+- `quiet()` in `parent.js` and in the Worker is the only test for it. To hide or show something else while paused, look for `rest` and `quiet` there.
+- A parent's phone with sharing on stays covered until it has checked for a pause (four seconds at most), then falls back to what it last knew. Family pages never show a saved copy.
+- From two weeks past the due date the countdown ends by itself, and family links show the resting page.
+- Update the Worker before the site. With the old Worker a pause quiets only that phone, and the app says so.
 
 ## Weekly totals (optional)
 

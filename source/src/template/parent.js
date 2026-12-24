@@ -2,11 +2,20 @@ let due=null,view=0,kicks=0;
 
 const PK='@@PK@@';
 const TITLE=document.title;
-// ---- Pause Bloom ----
-// The switch and when it was last changed. They travel in the household's meta data as rest and ru, with their own time, so a new due date can't undo a pause.
-// Clearing "-seen" lets milestones that passed while paused go by quietly afterwards. All the wording is in src/messages/paused.txt.
-const resting=()=>store.get(PK+'-rest')==='1',restMeta=(rest,ru)=>ru?{rest:+!!rest,ru:+ru}:{};
-const setRest=(on,u)=>{store.set(PK+'-rest',on?'1':'0');store.set(PK+'-restu',u);store.set(PK+'-seen','')};
+// ---- Pause the app ----
+// One pause quiets mom, dad and the family pages together. Each is turned back on separately, so one parent can't put a countdown back on the other's phone.
+// p is when the latest pause began. m, d and f are the pause that mom, dad and family were turned back on from, so each is quiet while p is newer.
+// These numbers only grow, and phones and server merge them by keeping the larger, so no order of syncing, wrong clock or older phone can undo a pause.
+// The wording is in src/messages/paused.txt and loss.txt.
+const ME='@@ROLE@@'[0],restMax=(a,b)=>Object.fromEntries(['p','m','d','f'].map(k=>[k,Math.max(+(a||{})[k]||0,+(b||{})[k]||0)]));
+const restAt=()=>{try{return restMax(JSON.parse(store.get(PK+'-rest')||'{}'))}catch(e){return restMax()}},quiet=(who=ME)=>{const r=restAt();return r.p>r[who]},restMeta=r=>r&&r.p?{rest:restMax(r)}:{};
+// A new pause also turns off this phone's weekly notices until someone turns them on again, and clears "-seen" so milestones that pass meanwhile go by without confetti.
+function setRest(r){const was=restAt(),now=restMax(was,r);if(JSON.stringify(now)===JSON.stringify(was))return;store.set(PK+'-rest',JSON.stringify(now));if(now.p===was.p)return;
+  store.set(PK+'-seen','');try{const n=JSON.parse(store.get(PK+'-push')||'null');if(n){n.w=0;store.set(PK+'-push',JSON.stringify(n))}}catch(e){}}
+const calls=t=>t.replace(/\b1-\d{3}-\d{3}-\d{4}\b|\b(988|911)\b/g,n=>`<a href="tel:${n.replace(/\D/g,'')}">${n}</a>`).replace(/\bmend\.org\b/,'<a href="https://www.mend.org" target="_blank" rel="noopener noreferrer">mend.org</a>');
+const lines=(...a)=>a.filter(Boolean).map(t=>'<p>'+calls(t)+'</p>').join(''),list=a=>'<ul>'+a.map(t=>'<li>'+calls(t)+'</li>').join('')+'</ul>';
+const sheet=(id,title,body,yes,no)=>`<div class="sheet" id="${id}" role="dialog" aria-modal="true" aria-labelledby="${id}-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="${id}-t">${title}</h2><button class="link" data-close>Close</button></div><div class="qtx" style="margin-top:12px">${body}</div>${yes?`<div class="arow"><button class="btn" id="qgo">${yes}</button><button class="link" data-close>${no}</button></div>`:''}</div></div>`;
+let lookBack=false;
 const MOON='<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="57" fill="var(--glow)"/><path transform="translate(33 33) scale(2.25)" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="var(--soft)"/></svg>';
 function setup(msg,canCancel){
   app.innerHTML=`<div class="intro"><span class="fruit">@@SETUP_EMOJI@@</span><h1>${canCancel?'Update your date':'Congratulations, @@CONGRATS@@'}</h1>
@@ -24,7 +33,7 @@ function setup(msg,canCancel){
   if($('#sjoin')){$('#sjoin').onclick=()=>{$('#sjbox').style.display='block';$('#sjc').focus()};
     $('#sjgo').onclick=async()=>{const m=$('#sjc').value.trim().match(/^BLOOM1\.([\w-]+)\.([\w-]+)$/);if(!m){$('#sjerr').textContent='That code doesn’t look right.';return}
       try{const r=await fetch(window.BLOOM_API.replace(/\/$/,'')+'/h/'+m[1],{headers:{'x-ek':m[2]}});if(!r.ok)throw 0;const d=(await r.json()).data||{},mt=d.meta||{};if(!mt.due)throw 0;
-        store.set(PK+'-hh',JSON.stringify({hid:m[1],ek:m[2]}));store.set(PK+'-due',mt.due);store.set(PK+'-src',mt.src||'');store.set(PK+'-metau',mt.u||0);store.set(PK+'-appts',JSON.stringify(d.A||[]));store.set(PK+'-team',JSON.stringify({p:d.P||[],c:d.C||[]}));store.set(PK+'-inv',JSON.stringify(d.inv||[]));if(mt.ru)setRest(mt.rest,mt.ru);due=parse(mt.due);view=null;main()}
+        store.set(PK+'-hh',JSON.stringify({hid:m[1],ek:m[2]}));store.set(PK+'-due',mt.due);store.set(PK+'-src',mt.src||'');store.set(PK+'-metau',mt.u||0);store.set(PK+'-appts',JSON.stringify(d.A||[]));store.set(PK+'-team',JSON.stringify({p:d.P||[],c:d.C||[]}));store.set(PK+'-inv',JSON.stringify(d.inv||[]));setRest(mt.rest);due=parse(mt.due);view=null;main()}
       catch(e){$('#sjerr').textContent='Couldn’t join with that code. Check it and your connection.'}}}
   if(canCancel){$('#dt').value=iso(due);$('#cancel').onclick=()=>main();pv()}
   $('#mode').onchange=()=>{const m=$('#mode').value;$('#agebox').style.display=m==='ivf'?'block':'none';$('#dtl').textContent=m==='ivf'?'Transfer date':m==='lmp'?'First day of last period':'Due date'};
@@ -39,25 +48,30 @@ function setup(msg,canCancel){
 }
 
 function main(){
-  const left=Math.round((due-today())/DAY),g=Math.max(0,280-left),wk=Math.min(40,Math.floor(g/7)),dd=g%7,cw=Math.max(2,wk),rest=resting();
+  const left=Math.round((due-today())/DAY),g=Math.max(0,280-left),wk=Math.min(40,Math.floor(g/7)),dd=g%7,cw=Math.max(2,wk),rest=quiet(),mine=+store.get(PK+'-restby')===restAt().p,late=left<=-14&&!rest,scene=!rest&&!(late&&!lookBack);
+  if(rest)closeReveal();
   document.title=rest?'Bloom':TITLE;
   if(view===null)view=Math.max(2,wk);
   const dueTxt=due.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   const C=2*Math.PI*112;
-  app.innerHTML=`<div class="pg on" id="pg-j">${rest?`<h1 class="gr">${REST.noteTitle}</h1><div class="card"><p>${REST.note}</p><p class="soft small" style="margin-top:10px">${REST.noteHelp}</p><p class="soft small" id="qst" style="margin-top:10px"></p></div>`:`<h1 class="gr">@@GREETING@@</h1><div id="gift"></div>
+  // These sheets sit outside the tabs, because they open from more than one of them.
+  const sheets=!rest?sheet('s-q',REST.ask,'',REST.yes,REST.no):`${sheet('s-l',LOSS.sorry,lines(LOSS.nothing,LOSS.noRight,LOSS.own)+(LOSS.verseLink&&LOSS.verse?`<details class="add"><summary>${LOSS.verseLink}</summary>${lines(LOSS.verse,LOSS.verseWhy)}</details>`:'')+`<h3>${LOSS.people}</h3>`+list(LOSS.person)+lines(LOSS.crisis,LOSS.private))}
+    ${sheet('s-w',LOSS.callTitle,lines(LOSS.emergency,LOSS.pregnant,LOSS.callLead)+list(LOSS.sign)+lines(LOSS.mood,LOSS.tell,LOSS.unsure))}
+    ${sheet('s-q',REST.backAsk,'',REST.backYes,REST.backNo)}`;
+  app.innerHTML=`<div class="pg on" id="pg-j">${rest?`<h1 class="gr">${REST.title}</h1><div class="card quiet"><p id="qst"></p>${mine?lines(REST.nothing):lines(REST.other,REST.checkIn)}</div>
+  <div class="qlinks"><button class="ab2" data-q="s-l">${LOSS.lossLink}</button><button class="ab2" data-q="s-w">${LOSS.callTitle}</button><button class="ab2" data-q="s-q">${REST.back}</button></div>`:!scene?`<h1 class="gr">${REST.lateTitle}</h1><div id="gift"></div><div id="next"></div><div class="card"><p>${REST.late}</p></div><button class="link" id="lookb">${REST.lookBack}</button>`:`<h1 class="gr">@@GREETING@@</h1><div id="gift"></div>
   @@HERO@@<div id="nudge"></div>
   
 <div class="card dev"><div class="bb" id="baby"></div><div><h2>What’s happening</h2><p id="dev"></p></div></div>
   <div class="card mom"><h2>@@PRACTICAL_TITLE@@</h2><p id="mom"></p><div class="rw"><small>A quiet word</small><p class="refl" id="refl"></p></div></div>`}
   </div><div class="pg" id="pg-a"><div class="ph"><h1 class="gr">Appointments</h1><button class="btn sm" id="aopen">+ Add</button></div>
   <div id="alist"></div>
-  <p class="soft small" style="margin-top:6px">Reminders appear here when you open Bloom. Use Add to Google Calendar for phone alerts.</p>
+  <p class="soft small" id="aline" style="margin-top:6px">Reminders appear here when you open Bloom. Use Add to Google Calendar for phone alerts.</p>
   <div class="sheet" id="s-a" role="dialog" aria-modal="true" aria-labelledby="s-a-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-a-t">New appointment</h2><button class="link" data-close>Close</button></div>${rest?'':'<p class="soft small" style="margin-top:10px">Quick add</p><div class="chips" id="chips"></div>'}<label class="fl" for="at">What</label><input type="text" id="at" placeholder="Appointment${rest?'':' (e.g. @@APPT_PLACEHOLDER@@)'}"><label class="fl" for="ad">Date</label><input type="date" id="ad"><label class="fl" for="atm">Time (optional)</label><input type="time" id="atm"><label class="fl" for="ap">Provider (optional)</label><select id="ap"></select><label class="fl" for="ac">Clinic (optional)</label><select id="ac"></select><p class="hint2" id="ahint"></p><div class="arow"><button class="btn" id="aadd">Add appointment</button></div></div></div>
   </div><div class="pg" id="pg-m"><h1 class="gr">More</h1>
-  ${rest?`<div class="card due"><b>${REST.paused}</b><button class="link" id="qopen">${REST.back}</button></div>`:`<div class="card due"><div><b id="dueline"></b><span class="soft small" id="srcline"></span></div><button class="link" id="chg">Change</button></div>
-  <button class="link" id="qopen" style="color:var(--soft);margin:-10px 0 0 8px">${REST.link}</button>`}
-  <div class="sheet" id="s-q" role="dialog" aria-modal="true" aria-labelledby="s-q-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-q-t">${rest?REST.back:REST.link}</h2><button class="link" data-close>Close</button></div><p style="margin-top:12px">${rest?REST.backSheet:REST.sheet}</p><div class="arow"><button class="btn" id="qgo">${rest?REST.back:REST.link}</button></div></div></div>
-  <div class="ph"><h2 class="sec">Family</h2><button class="btn sm" id="iopen">+ Invite</button></div><p class="soft small" id="ihint" style="margin:-4px 0 10px"></p><div id="ilist"></div>
+  ${rest?`<div class="card due"><b>${REST.title}</b><button class="link" data-q="s-q">${REST.back}</button></div>`:`<div class="card due"><div><b id="dueline"></b><span class="soft small" id="srcline"></span></div><button class="link" id="chg">Change</button></div>
+  <button class="link" id="qopen" data-q="s-q" style="color:var(--soft);margin:-10px 0 0 8px">${REST.link}</button>`}
+  <div class="ph"><h2 class="sec">Family</h2><button class="btn sm" id="iopen">+ Invite</button></div><p class="soft small" id="ihint" style="margin:-4px 0 10px"></p><div class="acts" id="fsw" style="margin:0 0 12px"></div><div id="ilist"></div>
   <div class="card" id="syncc" style="margin-top:14px"><h2>Sharing</h2><p class="soft small" id="syncst"></p><div class="acts" style="display:flex" id="syncb"></div></div>
   <div class="card" id="ncard" style="margin-top:14px"><h2>Notifications</h2><p class="soft small" id="nst"></p><div id="nopts" style="display:none">${rest?'':'<label class="ck"><input type="checkbox" id="nw">When a new week unlocks</label>'}<label class="ck"><input type="checkbox" id="na">The evening before an appointment</label></div><div class="acts" style="display:flex" id="nb"></div></div>
   ${rest?'':`<div class="card" id="gcard" style="margin-top:14px;display:none"><h2>Boy or girl?</h2><p class="soft small" id="gst"></p><div class="acts" style="display:flex" id="gb"></div></div>
@@ -69,15 +83,18 @@ function main(){
   <div class="sheet" id="s-j" role="dialog" aria-modal="true" aria-labelledby="s-j-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-j-t">Join with a code</h2><button class="link" data-close>Close</button></div><label class="fl" for="jc">Pairing code from your partner</label><input type="text" id="jc" placeholder="BLOOM1.…" autocapitalize="off" autocorrect="off"><p class="pv" id="jerr"></p><div class="arow"><button class="btn" id="jadd">Join</button></div></div></div>
   <div class="sheet" id="s-p" role="dialog" aria-modal="true" aria-labelledby="s-p-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-p-t">New provider</h2><button class="link" data-close>Close</button></div><div class="chips" id="rchips"></div><label class="fl" for="pr">Role</label><select id="pr"></select><label class="fl" for="pn">Name</label><input type="text" id="pn" placeholder="e.g. Dr. Rivera"><label class="fl" for="pph">Phone (optional)</label><input type="tel" id="pph" placeholder="(555) 555-5555"><label class="fl" for="pc">Clinic (optional)</label><select id="pc"></select><div class="arow"><button class="btn" id="padd">Add provider</button></div></div></div>
   <div class="sheet" id="s-c" role="dialog" aria-modal="true" aria-labelledby="s-c-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-c-t">New clinic</h2><button class="link" data-close>Close</button></div><label class="fl" for="cn">Clinic name</label><input type="text" id="cn" placeholder="e.g. Valley Women’s Health"><label class="fl" for="ca">Address</label><input type="text" id="ca" placeholder="Street, city, state"><div class="arow"><button class="btn" id="cadd">Add clinic</button></div></div></div>
-  ${rest?`<footer>${REST.footer}</footer>`:`@@KICK_HTML@@`}</div><nav class="tabs" aria-label="Main"><button data-t="a" aria-label="Appointments"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span>Appointments</span></button><button class="home on" data-t="j" aria-label="Journey" aria-current="page"><i class="ic" id="ticon"></i><span>Journey</span></button><button data-t="m" aria-label="More"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg><span>More</span></button></nav>`;
+  ${rest?`<div class="qlinks" style="margin-top:18px"><button class="ab2" data-q="s-w">${LOSS.callTitle}</button></div>`:`@@KICK_HTML@@`}</div><nav class="tabs" aria-label="Main"><button data-t="a" aria-label="Appointments"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span>Appointments</span></button><button class="home on" data-t="j" aria-label="Journey" aria-current="page"><i class="ic" id="ticon"></i><span>Journey</span></button><button data-t="m" aria-label="More"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg><span>More</span></button></nav>${sheets}`;
   if(!rest){$('#dueline').textContent='Due '+dueTxt;$('#srcline').textContent=store.get('@@PK@@-src')||'';$('#chg').onclick=()=>{setup('',true)}}
-  if(!rest)(()=>{@@JOURNEY@@upd();if(wk<2)$('#pill').textContent='Very early days. Your journey begins here.'})();
+  if($('#lookb'))$('#lookb').onclick=()=>{lookBack=true;store.set(PK+'-seen','');view=null;main()};
+  if(scene)(()=>{@@JOURNEY@@upd();if(wk<2)$('#pill').textContent='Very early days. Your journey begins here.'})();
   const TO=['a','j','m'],tabs=document.querySelectorAll('.tabs button');let curT='j';
   const go=(t,dir)=>{if(dir===undefined)dir=Math.sign(TO.indexOf(t)-TO.indexOf(curT));curT=t;document.querySelectorAll('.pg').forEach(p=>{const on=p.id==='pg-'+t;p.classList.toggle('on',on);p.classList.remove('fl','fr');if(on&&dir)p.classList.add(dir>0?'fr':'fl')});tabs.forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0)};
   tabs.forEach(b=>b.onclick=()=>go(b.dataset.t));if(!rest)$('#next').onclick=e=>{if(!e.target.closest('a'))go('a')};$('#ticon').innerHTML=rest?MOON:baby(cw,'t');
   window.__bloomGo=d=>{const i=TO.indexOf(curT)+d;if(i>=0&&i<TO.length)go(TO[i],d)};
   if(!window.__bloomSw){window.__bloomSw=1;let sx=0,sy=0,sk=false;document.addEventListener('touchstart',e=>{sk=!!e.target.closest('.stage,input,select,textarea,.sheet,.chips,.tabs,#rvbox');sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});document.addEventListener('touchend',e=>{if(sk||!window.__bloomGo||!document.querySelector('.pg'))return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;window.__bloomGo(dx<0?1:-1)})}
-  $('#qopen').onclick=()=>openSh('s-q');$('#qgo').onclick=()=>{setRest(!rest,Math.max(Date.now(),(+store.get(PK+'-restu')||0)+1));view=null;main();window.scrollTo(0,0)};
+  // What the sheet says depends on whether sharing is on and anyone has a link, so it's filled in when it opens.
+  document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const kin=hh&&live(INV).length;$('#s-q .qtx').innerHTML=rest?lines(hh&&REST.backOnly,REST.backWeek,REST.backNotices):lines(REST.any,hh?REST.both:REST.alone,REST.stops,kin&&REST.links,REST.silent,REST.kept);openSh(b.dataset.q)});
+  $('#qgo').onclick=()=>{const p=restAt().p;if(rest)setRest({[ME]:p});else{const t=Math.max(Date.now(),p+1);store.set(PK+'-restby',t);setRest({p:t})}view=null;main();window.scrollTo(0,0)};
 
   if(!rest){if(wk<24)$('#kcard').style.display='none';
   @@KICK_JS@@}
@@ -103,7 +120,7 @@ function main(){
   const openSh=id=>$('#'+id).classList.add('show'),closeSh=id=>$('#'+id).classList.remove('show');
   let edP=null,edC=null,A=[],ed=null;try{A=JSON.parse(store.get('@@PK@@-appts')||'[]')}catch(e){}
   const save=()=>{store.set('@@PK@@-appts',JSON.stringify(A));syncSoon()};
-  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>({'s-a':reset,'s-p':rstP,'s-c':rstC,'s-i':rstI,'s-g':rstG,'s-j':()=>closeSh('s-j'),'s-q':()=>closeSh('s-q')})[b.closest('.sheet').id]());
+  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{const id=b.closest('.sheet').id;(({'s-a':reset,'s-p':rstP,'s-c':rstC,'s-i':rstI,'s-g':rstG})[id]||(()=>closeSh(id)))()});
   ['plist','clist','alist','ilist'].forEach(id=>{const el=$('#'+id),tg=e=>{const r=e.target.closest('.ai');if(!r||e.target.closest('a,button'))return;r.classList.toggle('open');r.setAttribute('aria-expanded',r.classList.contains('open'))};el.addEventListener('click',tg);el.addEventListener('keydown',e=>{if(e.target.closest('a,button')||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();tg(e)})});
   $('#pr').innerHTML=ROLES.map(r=>'<option>'+r+'</option>').join('');
   const sg=ivf?[ROLES[0],ROLES[1]]:[ROLES[1],ROLES[2]];
@@ -150,30 +167,33 @@ function main(){
   const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0,cj=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((r,x)=>(r[x]=v[x],r),{}):v);
   const mrg=(a,b)=>{const m=new Map();a.concat(b).forEach(x=>{const o=m.get(x.id);if(!o||(x.u||0)>(o.u||0))m.set(x.id,x)});return[...m.values()].sort(byId)};
   const setSt=t=>{const e=$('#syncst');if(e)e.textContent=t};
-  const snap=()=>({meta:{due:store.get(PK+'-due')||'',src:store.get(PK+'-src')||'',u:+store.get(PK+'-metau')||0,...restMeta(resting(),store.get(PK+'-restu'))},A:A.slice().sort(byId),P:T.p.slice().sort(byId),C:T.c.slice().sort(byId),inv:INV.slice().sort(byId)});
+  const snap=()=>({meta:{due:store.get(PK+'-due')||'',src:store.get(PK+'-src')||'',u:+store.get(PK+'-metau')||0,...restMeta(restAt())},A:A.slice().sort(byId),P:T.p.slice().sort(byId),C:T.c.slice().sort(byId),inv:INV.slice().sort(byId)});
   const persist=()=>{store.set(KT,JSON.stringify(T));store.set(PK+'-appts',JSON.stringify(A));store.set(PK+'-inv',JSON.stringify(INV))};
   const syncSoon=()=>{if(!API||!hh)return;clearTimeout(syncT);syncT=setTimeout(sync,900)};
   async function sync(){
-    if(!API||!hh||syncing)return;syncing=true;setSt('Syncing…');let reload=false;
+    if(!API||!hh||syncing)return;syncing=true;setSt('Syncing…');let reload=false;const wait=held();
     try{
-      const r=await fetch(API+'/h/'+hh.hid,{headers:{'x-ek':hh.ek}});
-      if(r.status===403||r.status===404){setSt('Sharing for this code has ended. Turn sharing off, then on again.');return}
+      const got=fetch(API+'/h/'+hh.hid,{headers:{'x-ek':hh.ek}}),r=await(wait?timed(got,4000):got);
+      if(r.status===403||r.status===404){store.set(PK+'-restok',restAt().p);rQ();setSt('Sharing for this code has ended. Turn sharing off, then on again.');return}
       if(!r.ok)throw new Error('the server answered '+r.status);
       const rd=(await r.json()).data||{},rm=rd.meta||{};
       A=mrg(A,rd.A||[]);T.p=mrg(T.p,rd.P||[]);T.c=mrg(T.c,rd.C||[]);INV=mrg(INV,rd.inv||[]);
       if((rm.u||0)>(+store.get(PK+'-metau')||0)&&rm.due){reload=rm.due!==store.get(PK+'-due');store.set(PK+'-due',rm.due);store.set(PK+'-src',rm.src||'');store.set(PK+'-metau',rm.u)}
-      if((rm.ru||0)>(+store.get(PK+'-restu')||0)){reload=reload||!!rm.rest!==resting();setRest(rm.rest,rm.ru)}
+      const p0=restAt().p,q0=quiet();setRest(rm.rest);if(restAt().p!==p0||quiet()!==q0)reload=true;
+      if(!reload)hold(false);
       persist();
-      const mine=snap(),theirs={meta:{due:rm.due||'',src:rm.src||'',u:rm.u||0,...restMeta(rm.rest,rm.ru)},A:(rd.A||[]).slice().sort(byId),P:(rd.P||[]).slice().sort(byId),C:(rd.C||[]).slice().sort(byId),inv:(rd.inv||[]).slice().sort(byId)};
-      let ru=rm.ru;if(cj(mine)!==cj(theirs)){const w=await fetch(API+'/h/'+hh.hid,{method:'PUT',headers:{'x-ek':hh.ek,'content-type':'application/json'},body:JSON.stringify({data:mine})});if(!w.ok)throw new Error('saving failed: '+w.status);ru=(await w.json()).ru}
-      if(ru)store.set(PK+'-restok',ru);rQ();setSt('Synced just now');
-    }catch(e){rQ();console.error('Bloom sync',e);setSt('Couldn’t sync: '+(e&&e.message?e.message:String(e)))}
-    finally{syncing=false}
-    if(reload){due=parse(store.get(PK+'-due'));view=null;main();return}
+      const mine=snap(),theirs={meta:{due:rm.due||'',src:rm.src||'',u:rm.u||0,...restMeta(rm.rest)},A:(rd.A||[]).slice().sort(byId),P:(rd.P||[]).slice().sort(byId),C:(rd.C||[]).slice().sort(byId),inv:(rd.inv||[]).slice().sort(byId)};
+      let p=rm.rest&&rm.rest.p;if(cj(mine)!==cj(theirs)){const w=await fetch(API+'/h/'+hh.hid,{method:'PUT',headers:{'x-ek':hh.ek,'content-type':'application/json'},body:JSON.stringify({data:mine})});if(!w.ok)throw new Error('saving failed: '+w.status);p=(await w.json()).p}
+      if(p)store.set(PK+'-restok',p);rQ(!p);setSt('Synced just now');
+    }catch(e){rQ(true);if(wait)syncSoon();console.error('Bloom sync',e);setSt('Couldn’t sync: '+(e&&e.message?e.message:String(e)))}
+    finally{syncing=false;if(!reload)hold(false)}
+    if(reload){due=parse(store.get(PK+'-due'));view=null;main();hold(false);return}
     rT();rA();rI();loadG();
   }
-  // Says so until the server confirms a pause, because until then the other phone and family links carry on as before.
-  function rQ(){const e=$('#qst');if(e)e.textContent=hh&&store.get(PK+'-restok')!==store.get(PK+'-restu')?REST.waiting:''}
+  // What the pause covers so far. Until the server has it, the other phone, notices and family pages carry on, so it says so.
+  let slow=false;function rQ(failed){const e=$('#qst'),p=restAt().p;if(!e)return;
+    if(hh&&+store.get(PK+'-restok')<p){if(failed){slow=true;e.textContent=REST.offline}return}
+    e.textContent=slow?REST.offlineDone:[REST.status,hh&&live(INV).length&&quiet('f')?REST.statusFamily:'',NP.on&&Date.now()-p<4*36e5?REST.inflight:''].filter(Boolean).join(' ')}
   const copyTxt=t=>{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).catch(()=>prompt('Copy this:',t));prompt('Copy this:',t)};
   function rS(){
     const b=$('#syncb');b.innerHTML='';
@@ -181,8 +201,13 @@ function main(){
     if(!API)setSt('Sharing isn’t set up yet.');
     else if(!hh){setSt('Sharing is off. Turn it on to sync with your partner and invite family.');mk('Turn on sharing','cal',startSync);mk('I have a code','',()=>{$('#jc').value='';$('#jerr').textContent='';openSh('s-j')})}
     else{if(!$('#syncst').textContent)setSt('Sharing is on.');mk('Send partner code','cal',shareCode);mk('Sync now','',sync);mk('Turn off and delete shared data','del',stopSync)}
-    $('#ihint').textContent=hh&&resting()?REST.familyHint:hh?'Each person gets their own link and sees only what you choose.':'Turn on sharing below to invite family.';
-    rP();
+    rF();rP();
+  }
+  function rF(){
+    // Family pages have their own switch. Two weeks after the due date they rest for good, so there's nothing to switch.
+    const fq=hh&&live(INV).length&&(quiet('f')||left<=-14),fs=$('#fsw');fs.innerHTML='';fs.style.display=fq&&left>-14?'flex':'none';
+    if(fq&&left>-14){const x=document.createElement('button');x.className='ab2';x.textContent=REST.familyOn;x.onclick=()=>{if(!confirm(REST.familyAsk))return;setRest({f:restAt().p});rI();rQ();sync()};fs.appendChild(x)}
+    $('#ihint').textContent=fq?REST.familyState:hh?'Each person gets their own link and sees only what you choose.':'Turn on sharing below to invite family.';
   }
   async function startSync(){
     try{setSt('Starting…');if(!(+store.get(PK+'-metau')))store.set(PK+'-metau',Date.now());
@@ -211,16 +236,16 @@ function main(){
   function rstI(){edI=null;$('#in').value='';setv($('#ir'),FR[0]);['ia','it','ic'].forEach(x=>$('#'+x).checked=false);$('#iadd').textContent='Create link';$('#s-i-t').textContent='Invite someone';$('#iform').style.display='';$('#ires').style.display='none';closeSh('s-i')}
   function rI(){
     const L=live(INV);
-    $('#ilist').innerHTML=L.length?L.map(i=>`<div class="ai" tabindex="0" role="button" aria-expanded="false"><div class="av" style="background:${COL[(FR.indexOf(i.role)+1)%COL.length]}">${esc(ini(i.name))}</div><div class="ac"><b>${esc(i.name)}</b><span class="soft small">${esc(i.role)}</span><span class="soft small">${resting()?REST.sees:'Sees: '+shSum(i)}</span>${resting()?'':gLine(i)}<div class="acts">${resting()?'':gSend(i)}<button class="ab2 cal" data-ic="${i.id}">${I.copy}Copy link</button>${navigator.share?`<button class="ab2" data-is="${i.id}">Share</button>`:''}<button class="ab2" data-ie="${i.id}">${I.edit}Edit</button><button class="ab2 del" data-ix="${i.id}" aria-label="Remove ${esc(i.name)}">${I.del}Remove</button></div></div><i class="chev">›</i></div>`).join(''):'<p class="soft small">No one invited yet.</p>';
+    $('#ilist').innerHTML=L.length?L.map(i=>`<div class="ai" tabindex="0" role="button" aria-expanded="false"><div class="av" style="background:${COL[(FR.indexOf(i.role)+1)%COL.length]}">${esc(ini(i.name))}</div><div class="ac"><b>${esc(i.name)}</b><span class="soft small">${esc(i.role)}</span><span class="soft small">${quiet('f')?REST.sees:quiet()?REST.seesOn:'Sees: '+shSum(i)}</span>${quiet()?'':gLine(i)}<div class="acts">${quiet()?'':gSend(i)}<button class="ab2 cal" data-ic="${i.id}">${I.copy}Copy link</button>${navigator.share?`<button class="ab2" data-is="${i.id}">Share</button>`:''}<button class="ab2" data-ie="${i.id}">${I.edit}Edit</button><button class="ab2 del" data-ix="${i.id}" aria-label="Remove ${esc(i.name)}">${I.del}Remove</button></div></div><i class="chev">›</i></div>`).join(''):'<p class="soft small">No one invited yet.</p>';
     const g=id=>INV.find(x=>x.id===+id);
     $('#ilist').querySelectorAll('[data-ig]').forEach(b=>b.onclick=()=>sendG([b.dataset.ig]));
     $('#ilist').querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{copyTxt(fam()+'?t='+g(b.dataset.ic).tok);b.lastChild.textContent='Copied'});
-    $('#ilist').querySelectorAll('[data-is]').forEach(b=>b.onclick=()=>navigator.share({title:'Bloom',text:resting()?undefined:gWait(b.dataset.is)?'There’s a little game in our baby app now. See if you can finish the blanket!':'Follow our baby’s journey. When it opens, tap Share, then Add to Home Screen to keep it handy.',url:fam()+'?t='+g(b.dataset.is).tok}).catch(()=>{}));
+    $('#ilist').querySelectorAll('[data-is]').forEach(b=>b.onclick=()=>navigator.share({title:'Bloom',text:quiet()||quiet('f')?undefined:gWait(b.dataset.is)?'There’s a little game in our baby app now. See if you can finish the blanket!':'Follow our baby’s journey. When it opens, tap Share, then Add to Home Screen to keep it handy.',url:fam()+'?t='+g(b.dataset.is).tok}).catch(()=>{}));
     $('#ilist').querySelectorAll('[data-ie]').forEach(b=>b.onclick=()=>{const i=g(b.dataset.ie);edI=i.id;$('#in').value=i.name;setv($('#ir'),i.role);$('#ia').checked=!!(i.sh&&i.sh.a);$('#it').checked=!!(i.sh&&i.sh.t);$('#ic').checked=!!(i.sh&&i.sh.c);$('#iadd').textContent='Save changes';$('#s-i-t').textContent='Edit invite';openSh('s-i')});
     $('#ilist').querySelectorAll('[data-ix]').forEach(b=>b.onclick=()=>{if(!confirm('Remove this person? Their link will stop working.'))return;const i=g(b.dataset.ix);i.del=true;i.tok='';i.u=Date.now();saveI();rI();sync()});
-    rN();
+    rF();rN();
   }
-  function showLink(inv){const u=fam()+'?t='+inv.tok;$('#irn').textContent=inv.name;$('#ilk').value=u;$('#iform').style.display='none';$('#ires').style.display='block';$('#s-i-t').textContent='Link ready';$('#icp').textContent='Copy link';$('#ish').style.display=navigator.share?'':'none';$('#icp').onclick=()=>{copyTxt(u);$('#icp').textContent='Copied'};$('#ish').onclick=()=>navigator.share({title:'Bloom',text:resting()?undefined:'Follow our baby’s journey. When it opens, tap Share, then Add to Home Screen to keep it handy.',url:u}).catch(()=>{});$('#idone').onclick=rstI;rI()}
+  function showLink(inv){const u=fam()+'?t='+inv.tok;$('#irn').textContent=inv.name;$('#ilk').value=u;$('#iform').style.display='none';$('#ires').style.display='block';$('#s-i-t').textContent='Link ready';$('#icp').textContent='Copy link';$('#ish').style.display=navigator.share?'':'none';$('#icp').onclick=()=>{copyTxt(u);$('#icp').textContent='Copied'};$('#ish').onclick=()=>navigator.share({title:'Bloom',text:quiet()||quiet('f')?undefined:'Follow our baby’s journey. When it opens, tap Share, then Add to Home Screen to keep it handy.',url:u}).catch(()=>{});$('#idone').onclick=rstI;rI()}
   $('#iopen').onclick=()=>{if(!hh){setSt('Turn on sharing first, then you can invite family.');const c=$('#syncc');if(c&&c.scrollIntoView)c.scrollIntoView({behavior:'smooth',block:'center'});return}rstI();openSh('s-i')};
   $('#iadd').onclick=()=>{const n=$('#in').value.trim();if(!n){$('#in').focus();return}const sh={a:+$('#ia').checked,t:+$('#it').checked,c:+$('#ic').checked},o={name:n.slice(0,60),role:$('#ir').value,sh,u:Date.now()};if(edI){Object.assign(INV.find(x=>x.id===edI),o);saveI();rstI();rI();return}const inv=Object.assign({id:Date.now(),tok:rndT()},o);INV.push(inv);saveI();clearTimeout(syncT);sync();showLink(inv)};
   function rN(){const e=$('#nudge');if(!e)return;if(!API||live(INV).length||store.get(PK+'-nudge')){e.innerHTML='';return}e.innerHTML='<div class="nudge"><b>Share the journey</b><span>Invite grandparents and friends to follow along. You choose what each person sees.</span><div class="acts" style="display:flex"><button class="ab2 cal" id="ngo">Set up sharing</button><button class="ab2" id="nno">Not now</button></div></div>';$('#ngo').onclick=()=>{go('m');const t=$('#syncc');if(t&&t.scrollIntoView)t.scrollIntoView({behavior:'smooth',block:'start'})};$('#nno').onclick=()=>{store.set(PK+'-nudge','1');rN()}}
@@ -254,13 +279,13 @@ function main(){
     else if(!pushOK())nSt('This browser can’t receive notifications.');
     else if(!hh)nSt('Turn on sharing above first. Notifications come from the same server.');
     else if(Notification.permission==='denied')nSt('Notifications are blocked for Bloom. On iPhone, remove Bloom from your Home Screen and add it again to be asked again.');
-    else if(NP.on&&Notification.permission==='granted'){if($('#nw'))$('#nw').checked=!!NP.w;$('#na').checked=!!NP.a;$('#nopts').style.display='block';nSt(msg||'Notifications are on for this phone.');mk('Send a test','cal',testPush);mk('Turn off','',offPush)}
-    else{nSt(msg||resting()&&REST.notices||'Get a gentle nudge when a new week unlocks and the evening before appointments.');mk('Turn on notifications','cal',onPush)}
+    else if(NP.on&&Notification.permission==='granted'){if($('#nw'))$('#nw').checked=!!NP.w;$('#na').checked=!!NP.a;$('#nopts').style.display='block';nSt(msg||(quiet()?REST.appts:'Notifications are on for this phone.'));mk('Send a test','cal',testPush);mk('Turn off','',offPush)}
+    else{nSt(msg||quiet()&&REST.appts||'Get a gentle nudge when a new week unlocks and the evening before appointments.');mk('Turn on notifications','cal',onPush)}
   }
   async function onPush(){
     try{
       if(!REG||!VKEY){const perm=await Notification.requestPermission();if(perm!=='granted')throw Object.assign(new Error(''),{name:'NotAllowedError'});REG=REG||await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;if(!VKEY)await getKey()}
-      nSt('Turning on…');const sub=await subscribe();await putSub(sub);NP.on=1;saveNP();rP('Notifications are on. Tap “Send a test” to check.');
+      nSt('Turning on…');if(quiet())NP.w=0;const sub=await subscribe();await putSub(sub);NP.on=1;saveNP();rP('Notifications are on. Tap “Send a test” to check.');
     }catch(e){console.error('Bloom notifications',e);rP('Couldn’t turn on notifications: '+errTxt(e))}
   }
   async function offPush(){
@@ -283,7 +308,7 @@ function main(){
   // ---- Boy or girl: the reveal game. The answer stays on the server and is never part of the synced data. ----
   const THEM=ROLE==='dad'?'mom':'dad',SHE=ROLE==='dad'?'She':'He',HER=ROLE==='dad'?'her':'him';
   async function gapi(path,method,b){const r=await fetch(API+'/g/'+hh.hid+path,{method:method||'GET',headers:{'x-ek':hh.ek,'content-type':'application/json'},body:b?JSON.stringify(Object.assign({role:ROLE},b)):undefined});if(!r.ok)throw Object.assign(new Error('the server answered '+r.status),{status:r.status});return r.json()}
-  async function loadG(){if(!API||!hh||resting()){GM=null;rG();return}try{GM=await gapi('')}catch(e){}rG();rI()}
+  async function loadG(){if(!API||!hh||quiet()){GM=null;rG();return}try{GM=await gapi('')}catch(e){}rG();rI()}
   const act=async(fn,msg)=>{try{const r=await fn();if(r&&'set' in r)GM=r;rG(typeof msg==='function'?msg(r):msg);rI()}catch(e){console.error('Bloom game',e);rG('That didn’t work: '+errTxt(e)+'. Check your connection and try again.')}};
   const playG=()=>openReveal({who:ROLE,answer:async guess=>(await gapi('/answer','POST',{guess})).sex},loadG);
   const sendG=ids=>act(()=>gapi('/send','POST',{ids}),'Sent. It’s on their page now, and it only says “a little game.” Text them so they open it.');
@@ -312,9 +337,9 @@ function main(){
   }
   document.querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{gp=b.dataset.gs;document.querySelectorAll('[data-gs]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#gsave').textContent='Yes, it’s a '+gp;$('#gerr').textContent=''});
   if(!rest)$('#gsave').onclick=async()=>{if(!gp){$('#gerr').textContent='Pick boy or girl first.';return}try{GM=await gapi('','PUT',{sex:gp});rstG();rG();rI()}catch(e){$('#gerr').textContent=e.status===409?'This is already set on the other phone.':'Couldn’t save it: '+errTxt(e)}};
-  rS();rI();rN();rG();sync();window.__bloomSync=sync;
-  if(!window.__bloomVisL){window.__bloomVisL=1;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.__bloomSync)window.__bloomSync()});window.addEventListener('online',()=>{if(window.__bloomSync)window.__bloomSync()})}
+  rS();rI();rN();rG();rQ();if(rest&&NP.on)$('#aline').textContent=REST.appts;sync();window.__bloomSync=sync;window.__bloomHold=()=>{if(API&&hh&&!quiet())hold(true)};
+  if(!window.__bloomVisL){window.__bloomVisL=1;document.addEventListener('visibilitychange',()=>{if(!window.__bloomSync)return;window.__bloomHold();if(!document.hidden)window.__bloomSync()});window.addEventListener('online',()=>{if(window.__bloomSync)window.__bloomSync()})}
 }
 
 const saved=store.get('@@PK@@-due');
-if(saved){due=parse(saved);view=null;main()}else setup();
+if(saved){due=parse(saved);view=null;if(window.BLOOM_API&&store.get(PK+'-hh')&&!quiet())hold(true);main()}else setup();

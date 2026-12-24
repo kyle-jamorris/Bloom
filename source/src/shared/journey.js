@@ -6,7 +6,7 @@ const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-
   stg.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>45)step(dx<0?1:-1)});
   $('#now').onclick=()=>{view=cw;upd()};
   function upd(){
-    const r=R(view),e=pick(view),cur=view===cw,sealed=view>cw,tri=view<14?1:view<28?2:3;
+    const r=R(view),e=pick(view),cur=view===cw&&left>-14,sealed=view>cw,tri=view<14?1:view<28?2:3;
     const px=Math.round(40+150*Math.cbrt(Math.max(r[3],.3)/3400)),pr=$('#prod');
     pr.style.width=pr.style.height=px+'px';pr.classList.toggle('sealed',sealed);
     pr.innerHTML='<svg viewBox="'+VB[view]+'">'+P[view]+'</svg>';
@@ -27,10 +27,10 @@ const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-
     $('#md').textContent=m1?m1[2]:'Sealed until around '+fd2(MS[0][0]);
     $('#mn').textContent=m2?(m2[0]>cw?'Next: a surprise around '+fd2(m2[0]):'Next: '+m2[1]+', around '+fd2(m2[0])):'';
     $('#prev').disabled=view<=2;$('#nxt').disabled=view>=40;
-    $('#now').style.visibility=cur?'hidden':'visible';
+    $('#now').style.visibility=cur||left<=-14?'hidden':'visible';
     let t;
     if(cur){t=left>0?(left===1?'1 day to go':left+' days to go'):left===0?'Due today! 🎉':Math.abs(left)+' days past due. Any moment now 💛';}
-    else t=view<cw?'A look back':'A peek ahead';
+    else t=view<=cw?'A look back':'A peek ahead';
     $('#pill').textContent=t;
   }
   function burst(){if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('#conf'),k=['#FFDB8E','#FFB8CB','#8FD3BC','#FFFFFF','#CDB8F0'];for(let i=0;i<44;i++){const s=document.createElement('span');if(i%3===0){s.textContent='✦';s.style.color=k[i%5]}else s.style.background=k[i%5];s.style.left=Math.random()*100+'%';s.style.animationDuration=(2.4+Math.random()*2)+'s';s.style.animationDelay=Math.random()*.7+'s';c.appendChild(s);setTimeout(()=>s.remove(),5600)}}

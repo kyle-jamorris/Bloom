@@ -143,6 +143,10 @@ input[type=tel]{display:block;width:100%;max-width:100%;min-width:0;min-height:5
 .ck{display:flex;align-items:center;gap:12px;min-height:46px;font-weight:700}.ck input{width:22px;height:22px;accent-color:var(--rose);flex:none}
 .nudge{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 16px;margin-bottom:12px}.nudge b{display:block;font:800 17px ui-serif,Georgia,serif}.nudge span{display:block;color:var(--soft);font-size:14px;margin:4px 0 8px}
 footer{font-size:12px;color:var(--soft);text-align:center;margin-top:18px}
+.hold #app,.hold #rvbox{opacity:0;pointer-events:none}
+.hold::after{content:attr(data-wait);position:fixed;top:42%;left:0;right:0;text-align:center;color:var(--soft);animation:wait .3s 1s both}@keyframes wait{from{opacity:0}}
+.quiet p+p,.qtx p{margin-top:10px}.qlinks{display:flex;flex-direction:column;gap:10px}.qlinks .ab2{min-height:48px}
+.qtx h3{font:800 17px ui-serif,Georgia,serif;margin:18px 0 0}.qtx ul{margin:8px 0 0;padding-left:20px}.qtx li{margin-top:6px}.qtx a{color:var(--rose);font-weight:700}
 main{padding-bottom:40px}.ai.fv{cursor:default}/* Knit the secret: styles for the reveal game. Everything is scoped under .rv */
 .rv{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#3B326F,#6C5AA8 55%,#B79BDB);color:#fff;font:16px/1.5 ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rv canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -216,18 +220,24 @@ const PR=[[2,"pinpoint",0,0],[3,"pinpoint",0,0],[4,"poppy seed",0.1,0],[5,"apple
 // Opens the reveal game over the whole screen. Closing it calls done().
 function openReveal(opt,done){
   const box=document.createElement('div');box.id='rvbox';box.innerHTML='<div></div>';document.body.appendChild(box);document.body.style.overflow='hidden';
-  const g=revealGame(box.firstChild,Object.assign({},opt,{onClose(){g.stop();box.remove();document.body.style.overflow='';if(done)done()}}));
+  const g=revealGame(box.firstChild,Object.assign({},opt,{onClose(){box.shut();if(done)done()}}));
+  box.shut=()=>{g.stop();box.remove();document.body.style.overflow=''};
 }
+const closeReveal=()=>{const b=document.querySelector('#rvbox');if(b)b.shut()};
 const DAY=864e5,$=s=>document.querySelector(s),app=$('#app');
 const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+// Covers the page until the latest pause has been checked, so nobody sees a week that should be hidden. It lets go by itself if something goes wrong.
+let holdT=null;const held=()=>document.body.classList.contains('hold');
+function hold(on){clearTimeout(holdT);document.body.dataset.wait=REST.wait;document.body.classList.toggle('hold',on);if(on){app.setAttribute('aria-hidden','true');holdT=setTimeout(()=>hold(false),9000)}else app.removeAttribute('aria-hidden')}
+const timed=(p,ms)=>Promise.race([p,new Promise((ok,no)=>setTimeout(()=>no(new Error('no answer yet')),ms))]);
 const pick=w=>{let r=D[0];for(const e of D)if(e[0]<=w)r=e;return r};
 const cm=v=>v<0.1?'microscopic':v<10?v.toFixed(1)+' cm':Math.round(v)+' cm';
 const inch=v=>v<0.1?'':(v/2.54).toFixed(1)+' in';
 const wt=g=>g<1?'under 1 g':g>=1000?(g/1000).toFixed(1)+' kg ('+(g/453.6).toFixed(1)+' lb)':g+' g ('+(g/28.35).toFixed(1)+' oz)';
-const REST={"family":"This page is resting for now.","closed":"This link isn’t active anymore. There’s nothing you need to do."};
+const REST={"restTitle":"This page is resting.","restBody":"There’s nothing you need to do.","restLink":"If you were just sent this link, check that you copied all of it.","noSignal":"We can’t load this page right now.","wait":"One moment"};
 /* Knit the secret: a small gender reveal game.
    revealGame(el, {who:'mom'|'dad'|'friend', answer: async guess=>'girl'|'boy', tally, onDone, onClose})
    The answer is only asked for once the blanket is finished.
@@ -503,8 +513,8 @@ function installBanner(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)
 function gift(v){const g=v.g;if(!g)return '';return '<div class="gift"><h2>'+(g.done?'It’s a '+g.sex+'!':'A little game for you')+'</h2><p>'+(g.done?'Now you know our news.':'Help the lamb knit a blanket for baby. It takes about a minute.')+'</p><button class="btn" id="gplay">'+(g.done?'Play it again':'Play')+'</button></div>'}
 function playG(){openReveal({who:'friend',answer:async()=>{const r=await fetch(API+'/v/'+tok+'/answer',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});if(!r.ok)throw new Error(r.status);return (await r.json()).sex}},load)}
 function msg(t,x){app.innerHTML='<div class="intro"><span class="fruit">🌸</span><h1>Bloom</h1><p class="soft" style="margin-top:8px">'+t+'</p></div>'+(x||'')}
-// A page with no picture, no name and no week: for a paused household, and for a link that has been closed. Wording is in src/messages/paused.txt.
-function quiet(t){app.innerHTML='<div class="intro"><h1>Bloom</h1><p class="soft" style="margin-top:8px">'+t+'</p></div>'}
+// The same plain page for every link that isn't in use, whatever the reason, so it gives nothing away. Wording is in src/messages/paused.txt.
+function quiet(){closeReveal();view=0;store.set(FK+'-seen','');app.innerHTML='<div class="intro"><h1>'+REST.restTitle+'</h1><p style="margin-top:12px">'+REST.restBody+'</p><p class="soft small" style="margin-top:28px">'+REST.restLink+'</p></div>'}
 function extra(v){
   let h='';const cl=id=>(v.clinics||[]).find(x=>x.id===+id),pv=id=>(v.team||[]).find(x=>x.id===+id),dn=a=>Math.round((parse(a.d)-today())/DAY);
   if(v.appts){const up=v.appts.filter(a=>a.d&&dn(a)>=0).sort((x,y)=>(x.d+x.t).localeCompare(y.d+y.t));
@@ -513,9 +523,10 @@ function extra(v){
   if(v.clinics&&v.clinics.length)h+='<div class="ph"><h2 class="sec">Clinics</h2></div>'+v.clinics.map(c=>`<div class="ai fv"><div class="pn">${PIN}</div><div class="ac"><b>${esc(c.name)}</b>${c.addr?`<span class="soft small">${esc(c.addr)}</span>`:''}<div class="acts" style="display:flex">${maps(c)}</div></div></div>`).join('');
   return h}
 function render(v){
-  V=v;if(v.rest){view=0;store.set(FK+'-seen','');quiet(REST.family);return}
+  V=v;if(v.rest){quiet();return}
   due=parse(v.due);
-  const left=Math.round((due-today())/DAY),g=Math.max(0,280-left),wk=Math.min(40,Math.floor(g/7)),dd=g%7,RF=v.role==='Grandparent'?RFG:RFF;
+  const left=Math.round((due-today())/DAY);if(left<=-14){quiet();return}
+  const g=Math.max(0,280-left),wk=Math.min(40,Math.floor(g/7)),dd=g%7,RF=v.role==='Grandparent'?RFG:RFF;
   if(!view)view=Math.max(2,wk);
   app.innerHTML='<h1 class="gr">Hello, '+esc(v.name)+' 💛</h1>'+gift(v)+installBanner()+HERO+'<div class="card dev"><div class="bb" id="baby"></div><div><h2>What’s happening</h2><p id="dev"></p></div></div><div class="card mom"><div class="rw" style="border:0;margin:0;padding:0"><small>A quiet word for you</small><p class="refl" id="refl"></p></div></div>'+extra(v)+'<footer>Shared with you by the baby’s parents. Bloom is a family keepsake, not medical advice.</footer>';
   if($('#gplay'))$('#gplay').onclick=playG;
@@ -528,7 +539,7 @@ function render(v){
   stg.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>45)step(dx<0?1:-1)});
   $('#now').onclick=()=>{view=cw;upd()};
   function upd(){
-    const r=R(view),e=pick(view),cur=view===cw,sealed=view>cw,tri=view<14?1:view<28?2:3;
+    const r=R(view),e=pick(view),cur=view===cw&&left>-14,sealed=view>cw,tri=view<14?1:view<28?2:3;
     const px=Math.round(40+150*Math.cbrt(Math.max(r[3],.3)/3400)),pr=$('#prod');
     pr.style.width=pr.style.height=px+'px';pr.classList.toggle('sealed',sealed);
     pr.innerHTML='<svg viewBox="'+VB[view]+'">'+P[view]+'</svg>';
@@ -549,10 +560,10 @@ function render(v){
     $('#md').textContent=m1?m1[2]:'Sealed until around '+fd2(MS[0][0]);
     $('#mn').textContent=m2?(m2[0]>cw?'Next: a surprise around '+fd2(m2[0]):'Next: '+m2[1]+', around '+fd2(m2[0])):'';
     $('#prev').disabled=view<=2;$('#nxt').disabled=view>=40;
-    $('#now').style.visibility=cur?'hidden':'visible';
+    $('#now').style.visibility=cur||left<=-14?'hidden':'visible';
     let t;
     if(cur){t=left>0?(left===1?'1 day to go':left+' days to go'):left===0?'Due today! 🎉':Math.abs(left)+' days past due. Any moment now 💛';}
-    else t=view<cw?'A look back':'A peek ahead';
+    else t=view<=cw?'A look back':'A peek ahead';
     $('#pill').textContent=t;
   }
   function burst(){if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('#conf'),k=['#FFDB8E','#FFB8CB','#8FD3BC','#FFFFFF','#CDB8F0'];for(let i=0;i<44;i++){const s=document.createElement('span');if(i%3===0){s.textContent='✦';s.style.color=k[i%5]}else s.style.background=k[i%5];s.style.left=Math.random()*100+'%';s.style.animationDuration=(2.4+Math.random()*2)+'s';s.style.animationDelay=Math.random()*.7+'s';c.appendChild(s);setTimeout(()=>s.remove(),5600)}}
@@ -565,10 +576,13 @@ function render(v){
   upd();
 }
 async function load(){
-  try{const r=await fetch(API+'/v/'+tok);
-    if(r.status===404){store.set(FK+'-tok','');store.set(FK+'-cache','');tok='';quiet(REST.closed);return}
-    if(!r.ok)throw 0;const v=await r.json();store.set(FK+'-cache',JSON.stringify(v));render(v)}
-  catch(e){let c=null;try{c=JSON.parse(store.get(FK+'-cache')||'null')}catch(x){}if(c)render(c);else msg('We couldn’t load this right now. Check your connection and try again.')}
+  // Nothing is kept to show later: a saved week could be one the parents have since paused. Older versions saved one, so clear it.
+  store.set(FK+'-cache','');hold(true);
+  try{const r=await timed(fetch(API+'/v/'+tok),8000);
+    if(r.status===404){store.set(FK+'-tok','');tok='';quiet()}
+    else{if(!r.ok)throw 0;render(await r.json())}}
+  catch(e){closeReveal();app.innerHTML='<div class="intro"><p>'+REST.noSignal+'</p></div>'}
+  hold(false);
 }
 const parseTok=t=>{t=String(t).trim();const m=t.match(/[?&]t=([\w-]+)/);return m?m[1]:t.split('#').pop()};
 function ask(){msg('Copy the invite link you were sent, then paste it here to open the baby’s page.','<div class="card" style="margin-top:20px"><input type="text" id="pl" placeholder="Paste your invite link" autocapitalize="off" autocorrect="off"><div class="arow"><button class="btn" id="pgo">Open</button></div><button class="btn alt" id="ppb" style="width:100%;margin-top:10px">Paste from clipboard</button></div>');
@@ -577,5 +591,5 @@ function ask(){msg('Copy the invite link you were sent, then paste it here to op
 const qs=new URLSearchParams(location.search),hsh=(location.hash||'').slice(1),found=qs.get('t')||(hsh.length>=16?hsh:'');
 if(found.length>=16){tok=found;store.set(FK+'-tok',found);try{history.replaceState(null,'',location.pathname+'?t='+found)}catch(e){}}else tok=store.get(FK+'-tok')||'';
 if(!API)msg('This page isn’t connected yet. Please try again later.');else if(!tok)ask();else load();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok&&API&&V)load()});
+document.addEventListener('visibilitychange',()=>{if(!tok||!API)return;if(document.hidden)hold(true);else load()});window.addEventListener('online',()=>{if(tok&&API)load()});
 </script></body></html>

@@ -38,7 +38,7 @@ test('a sync that redraws the page keeps the count going',async()=>{
   q.q('#chg').click();await tick(1100);assert.deepEqual(q.errs,[],'no errors while the date screen is open');q.close();
 });
 test('a count from before the app was paused never comes back as a warning',()=>{
-  const p=mom({pre:w=>{w.localStorage.setItem(KEY,JSON.stringify({s:Date.now()-9e6,n:2,e:0}));w.localStorage.setItem('bloom-rest','0');w.localStorage.setItem('bloom-restu',String(Date.now()-1e6))}});assert.equal(p.q('#kalert'),null);assert.equal(kc(p),'Ready when you are');
+  const p=mom({pre:w=>{w.localStorage.setItem(KEY,JSON.stringify({s:Date.now()-9e6,n:2,e:0}));const p=Date.now()-1e6;w.localStorage.setItem('bloom-rest',JSON.stringify({p,m:p,d:0,f:0}))}});assert.equal(p.q('#kalert'),null);assert.equal(kc(p),'Ready when you are');
 });
 test('nothing shows before week 24, and dad’s keepsake count is untouched',()=>{
   const e=mom({offDays:151,pre:w=>w.localStorage.setItem(KEY,JSON.stringify({s:Date.now()-9e6,n:0,e:0}))});assert.equal(e.q('#kcard').style.display,'none');assert.equal(e.q('#kalert'),null);e.close();

@@ -38,6 +38,6 @@ test('the lamb knits back and forth: each row starts where the last one ended, a
   for(const w of [6,11,16,21,26,31,36]){assert.equal(walk[w][0],walk[w+1][0],'turns in place after week '+w);assert.notEqual(walk[w][1],walk[w+1][1])}assert.deepEqual(p.errs,[]);
 });
 test('no two squares that touch are the same color',()=>{
-  const p=at(40);p.q('#allb').click();const c={};for(const g of p.qa('#bk [data-w] rect'))c[g.getAttribute('x')/66+','+g.getAttribute('y')/74]=g.getAttribute('fill');assert.equal(Object.keys(c).length,39);
+  const p=at(40);p.q('#allb').click();const c={};for(const g of p.qa('#bk [data-w]').map(q=>q.querySelector('rect')))c[g.getAttribute('x')/66+','+g.getAttribute('y')/74]=g.getAttribute('fill');assert.equal(Object.keys(c).length,39);
   for(const k of Object.keys(c)){const[x,y]=k.split(',').map(Number);for(const n of [`${x+1},${y}`,`${x},${y+1}`])if(c[n])assert.notEqual(c[k],c[n],k+' and '+n)}
 });

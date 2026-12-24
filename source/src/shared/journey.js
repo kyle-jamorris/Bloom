@@ -18,6 +18,7 @@ const cw=Math.max(2,wk),sh=w=>{const x=new Date(due);x.setDate(x.getDate()-(280-
     $('#fn').textContent=sealed||r[2]<0.1?'':view<20?'Length measured head to rump':view===20?'Now measured head to heel, so the number jumps':'Length measured head to heel';
     $('#dev').textContent=sealed?'This week’s story stays sealed until it begins. Check back then.':e[1];
     {const t=$('#mom');if(t)t.textContent=sealed?'Coming soon.':e[2]}
+    {const s=$('#safe'),n=s&&!sealed&&SAFE[view]||[];if(s){s.hidden=!n.length;$('#safet').replaceChildren(...n.map(t=>Object.assign(document.createElement('p'),{textContent:t})))}}
     $('#refl').textContent=sealed?'':RF[view-2];$('.rw').style.display=sealed?'none':'';
     $('#jf').style.width=((cw-2)/38*100)+'%';$('#vm').style.left=((view-2)/38*100)+'%';
     document.querySelectorAll('#dots i').forEach(d=>d.classList.toggle('on',+d.dataset.w<=cw));

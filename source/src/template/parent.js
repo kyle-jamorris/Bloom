@@ -40,7 +40,7 @@ function main(){
   @@HERO@@<div id="nudge"></div>
   
 <div class="card dev"><div class="bb" id="baby"></div><div><h2>What’s happening</h2><p id="dev"></p></div></div>
-  <div class="card mom"><h2>@@PRACTICAL_TITLE@@</h2><p id="mom"></p><div class="rw"><small>A quiet word</small><p class="refl" id="refl"></p></div></div>
+  <div class="card mom"><h2>@@PRACTICAL_TITLE@@</h2><p id="mom"></p><div class="gtk" id="safe" role="note" aria-labelledby="safeh" hidden><h3 id="safeh">Good to know</h3><div id="safet"></div></div><div class="rw"><small>A quiet word</small><p class="refl" id="refl"></p></div></div>
   </div><div class="pg" id="pg-a"><div class="ph"><h1 class="gr">Appointments</h1><button class="btn sm" id="aopen">+ Add</button></div>
   <div id="alist"></div>
   <p class="soft small" style="margin-top:6px">Reminders appear here when you open Bloom. Use Add to Google Calendar for phone alerts.</p>

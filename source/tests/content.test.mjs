@@ -5,13 +5,14 @@ const page=n=>fs.readFileSync(path.join(site(),n,'index.html'),'utf8'),weekOf=w=
 const parents=[['mom','bloom'],['dad','bloomdad']],at=(name,pk,w,seen)=>open(name,{pk,offDays:weekOf(w),pre:win=>{if(seen!==undefined)win.localStorage.setItem(pk+'-seen',String(seen))}});
 // Opens a page at week 40 and calls look(week) on every week from 2 to 40.
 const walk=(p,look)=>{for(let i=0;i<38;i++)p.q('#prev').click();for(const w of all){assert.equal(p.q('#wk').textContent,'Week '+w);look(w);if(w<40)p.q('#nxt').click()}};
+const SAFE={};for(const[w,t]of lines('data/safety.txt'))(SAFE[w]=SAFE[w]||[]).push(t);
 
 test('full term is celebrated at week 39, not week 37',()=>{
   for(const[name,pk]of parents){
     for(const w of [37,38])assert.equal(at(name,pk,w,36).q('#celeb').textContent,'',`${name} week ${w}`);
     for(const seen of [36,37]){const p=at(name,pk,39,seen);assert.match(p.q('#celeb').textContent,/^Full term!Baby is full term and ready for the world\./,`${name}, last celebrated week ${seen}`);assert.equal(p.w.localStorage.getItem(pk+'-seen'),'39')}
   }
-  for(const f of ['data/weekly.txt','data/milestones.txt','messages/mom.txt','messages/dad.txt','messages/grandparent.txt','messages/friends.txt'])for(const r of lines(f))if(+r[0]<39)assert.doesNotMatch(r.join(' '),/full[- ]term/i,`${f} week ${r[0]}`);
+  for(const f of ['data/weekly.txt','data/milestones.txt','data/safety.txt','messages/mom.txt','messages/dad.txt','messages/grandparent.txt','messages/friends.txt'])for(const r of lines(f))if(+r[0]<39)assert.doesNotMatch(r.join(' '),/full[- ]term/i,`${f} week ${r[0]}`);
 });
 test('baby never gets shorter or lighter from one week to the next',()=>{
   const r=lines('data/produce.txt').map(x=>[+x[0],+x[2],+x[3]]);assert.equal(r.length,39);
@@ -32,4 +33,26 @@ test('every week has its own drawing, and the size line names it properly',()=>{
   for(const w of all){const v=ic.VB[w].split(' ').map(Number);assert.ok(v.length===4&&v.every(Number.isFinite)&&v[2]===v[3],'week '+w)}
   const p=at('mom','bloom',40),said={};walk(p,w=>{said[w]=p.q('#size').textContent;assert.equal(p.q('#size b').textContent,names[w-2]);assert.match(said[w],/^About (an?|a head of) \S/)});
   assert.deepEqual([5,16,21,22,27,39].map(w=>said[w]),['About a sesame seed','About an avocado','About an ear of corn','About a head of romaine lettuce','About a bunch of bananas','About a Hubbard squash']);
+});
+test('safety notes show in their own week for mom and dad, and stay sealed until then',()=>{
+  assert.equal(Object.values(SAFE).flat().length,19);
+  for(const[name,pk]of parents){
+    const p=at(name,pk,40),box=p.q('#safe');walk(p,w=>{assert.equal(box.hidden,!SAFE[w],`${name} week ${w}`);assert.deepEqual(p.qa('#safe p').map(x=>x.textContent),SAFE[w]||[],`${name} week ${w}`)});
+    assert.equal(p.q('#safe h3').textContent,'Good to know');assert.deepEqual(p.errs,[]);
+    const q=at(name,pk,27);assert.equal(q.q('#safe').hidden,false);q.q('#nxt').click();assert.equal(q.q('#safe').hidden,true,'week 28 is sealed in week 27');assert.equal(q.q('#safe p'),null);
+  }
+});
+test('safety notes never reach family pages',async()=>{
+  const html=page('family');assert.doesNotMatch(html,/Good to know/);for(const t of Object.values(SAFE).flat())assert.ok(!html.includes(t),t);
+  const env={BLOOM:new KV()},tok='S'.repeat(22);await createHousehold(env,{meta:{due:iso(inDays(weekOf(28))),src:'x',u:9},A:[],P:[],C:[],inv:[{id:1,name:'Grandma Sue',role:'Grandparent',tok,sh:{},u:1}]});
+  const g=open('family',{api:true,env,url:'https://x.test/family/?t='+tok});await tick(300);assert.equal(g.q('#wk').textContent,'Week 28');assert.equal(g.q('#safe'),null);assert.deepEqual(g.errs,[]);
+});
+test('the build stops with a clear message when a line is malformed',()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bloom-bad-'));for(const f of ['build.mjs','src','worker'])fs.cpSync(path.join(root,f),path.join(dir,f),{recursive:true});
+  const tryWith=(file,change)=>{const p=path.join(dir,'src/data',file),was=fs.readFileSync(p,'utf8');fs.writeFileSync(p,change(was));const r=spawnSync('node',[path.join(dir,'build.mjs')],{encoding:'utf8'});fs.writeFileSync(p,was);return r};
+  assert.equal(tryWith('safety.txt',s=>s).status,0);
+  for(const[line,msg]of [['40: call your provider.',/needs a week/],['40 | ',/needs a week/],['40 | Call | today.',/needs a week/],['41 | Call.',/"41" is not a week from 2 to 40/],['forty | Call.',/"forty" is not a week/],['12 | Call.',/week 12 comes after week 40/],['40 | A third note.',/week 40 has more than two notes/]]){
+    const r=tryWith('safety.txt',s=>s.trimEnd()+'\n'+line+'\n');assert.notEqual(r.status,0,line);assert.match(r.stderr,/safety\.txt: /);assert.match(r.stderr,msg);assert.ok(r.stderr.includes('Line: '+line.trim().replace(/ \|$/,'')),r.stderr.slice(0,400))}
+  assert.match(tryWith('weekly.txt',s=>s.replace(/^23 .*\n/m,'')).stderr,/weekly\.txt: expected 39 lines, one for each week from 2 to 40, but found 38/);
+  fs.rmSync(dir,{recursive:true});
 });

@@ -34,7 +34,8 @@ src/
   messages/      The "A quiet word" messages. One line per week:  week | message
                  mom.txt  dad.txt  grandparent.txt  friends.txt        <- edit these freely
   data/
-    weekly.txt       "What's happening" text + the practical tips for mom and dad
+    weekly.txt       "What's happening" text + the practical tips for mom and dad, one line per week
+    safety.txt       The "Good to know" safety notes. Mom and dad see them, family pages never do
     produce.txt      Fruit/veg comparison, length and weight per week
     milestones.txt   The milestone timeline
     icons.json       The drawn fruit icons (SVG) and their sizes
@@ -61,7 +62,10 @@ build.mjs                 Builds everything
 ## Common changes
 
 - **Reword or add messages:** edit the `.txt` files in `src/messages/`. Keep exactly one line per week from 2 to 40. The build stops with a clear error if a week is missing.
-- **Change fruit sizes or text:** `src/data/produce.txt` and `src/data/weekly.txt`.
+- **Change fruit sizes or text:** `src/data/produce.txt` and `src/data/weekly.txt`. Both need one line per week from 2 to 40. Lengths and weights may only go up, and the tests check that.
+- **How a fruit is named in a sentence:** the app and the notifications write "a" or "an" by themselves. If that sounds wrong, add the words that belong before the name as a last part of its line in `produce.txt`, as in `22 | romaine lettuce | 29 | 478 | a head of`.
+- **Safety notes:** `src/data/safety.txt`, one or two lines for a week, or none. A line the build can't read stops it, and the message shows which one. Have a nurse or midwife read any change.
+- **Full term** is week 39. The celebration is in `src/shared/journey.js` (search for "Full term").
 - **Change colors:** `src/roles/mom.json` or `dad.json`, under `theme`.
 - **Change the Worker address:** `src/assets/config.js`.
 - **Something that should change on mom *and* dad:** edit it once in `src/template/parent.js` or `src/shared/`. Only things that really differ between them live in `src/roles/`.

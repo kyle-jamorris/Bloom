@@ -141,6 +141,47 @@ input[type=tel]{display:block;width:100%;max-width:100%;min-width:0;min-height:5
 .ck{display:flex;align-items:center;gap:12px;min-height:46px;font-weight:700}.ck input{width:22px;height:22px;accent-color:var(--rose);flex:none}
 .nudge{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 16px;margin-bottom:12px}.nudge b{display:block;font:800 17px ui-serif,Georgia,serif}.nudge span{display:block;color:var(--soft);font-size:14px;margin:4px 0 8px}
 footer{font-size:12px;color:var(--soft);text-align:center;margin-top:18px}
+/* Knit the secret: styles for the reveal game. Everything is scoped under .rv */
+.rv{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#3B326F,#6C5AA8 55%,#B79BDB);color:#fff;font:16px/1.5 ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.rv canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.rv h1,.rv h2{font-family:ui-serif,Georgia,serif;font-weight:800;margin:0;text-wrap:balance}
+.rv p{margin:0;text-wrap:pretty}
+.rv button{font:800 17px ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;border:0;-webkit-tap-highlight-color:transparent}
+.rv button:focus-visible{outline:3px solid #FFDB8E;outline-offset:3px}
+.rv .in{position:absolute;left:0;right:0;top:0;padding:26px 24px 0;text-align:center;max-width:460px;margin:0 auto}
+.rv .in h1{font-size:clamp(30px,8.6vw,38px);line-height:1.08}
+.rv .in p{margin-top:12px;font-size:17px}
+.rv .pick{position:absolute;left:0;right:0;bottom:0;padding:0 20px calc(20px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto;text-align:center}
+.rv .pick h2{color:#3A2B4F;font-size:21px;margin-bottom:12px}
+.rv .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rv .two button{min-height:62px;border-radius:20px;color:#3A2B4F;font-size:20px;box-shadow:0 5px 0 rgba(58,43,79,.22)}
+.rv .two button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(58,43,79,.22)}
+.rv .g{background:#FFB3C9}.rv .b{background:#9CCBF2}
+.rv .txt{background:none;color:#5B4A7A;text-decoration:underline;min-height:44px;margin-top:6px;font-size:16px;font-weight:700}
+.rv .hud{position:absolute;left:0;right:0;top:0;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:480px;margin:0 auto;pointer-events:none}
+.rv .hud span{min-width:62px;border-radius:99px;padding:6px 14px;text-align:center;color:#3A2B4F;font:800 22px/1.2 ui-serif,Georgia,serif;font-variant-numeric:tabular-nums}
+.rv .hud b{font-size:17px;text-align:center;line-height:1.25}
+.rv .hold{position:absolute;left:0;right:0;top:0;padding:22px 24px 0;text-align:center;pointer-events:none}
+.rv .hold h2{font-size:clamp(26px,7.4vw,32px);line-height:1.12}
+.rv .hold p{margin:8px auto 0;font-size:17px;max-width:250px}
+.rv .hb{position:absolute;border-radius:50%;background:none;color:#4A3513;transform:translate(-50%,-50%);touch-action:none;font-size:18px;line-height:1.15}
+.rv .end{position:absolute;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));text-align:center;color:#3A2B4F}
+.rv .end h2{font-size:clamp(28px,8vw,36px);line-height:1.08}
+.rv .end p{margin-top:6px}
+.rv .end .q{font-family:ui-serif,Georgia,serif;font-style:italic;color:#5B4A7A}
+.rv .end .again{margin-top:10px;min-height:46px;padding:0 24px;border-radius:99px;background:#3A2B4F;color:#fff}
+.rv .hud.q .g{background:#FFDB8E}.rv .hud.q .b{background:#E4DAF2}
+.rv .won{position:absolute;left:0;right:0;top:132px;text-align:center}.rv .again{min-height:52px;padding:0 28px;border-radius:99px;background:#FFDB8E;color:#3A2B4F;font-size:18px}.rv .end .again{background:#3A2B4F;color:#fff}.rv .go{background:#3A2B4F;color:#fff;min-height:58px;width:100%;font-size:19px}.rv .tip{color:#5B4A7A;font-weight:700;margin-top:10px}
+.rv .snd{position:absolute;left:14px;top:66px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.72);color:#3A2B4F;display:grid;place-items:center;z-index:3}
+.rv .cls{position:absolute;right:14px;top:66px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.72);color:#3A2B4F;display:grid;place-items:center;z-index:3}
+.rv .cls svg,.rv .snd svg{width:22px;height:22px}
+.rv .fade{animation:rvf .6s both}
+@keyframes rvf{from{opacity:0;transform:translateY(10px)}}
+.rv .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){.rv .fade{animation:none}}
+#rvbox{position:fixed;inset:0;z-index:200;background:#3B326F;padding-top:env(safe-area-inset-top,0px)}#rvbox>div{position:relative;height:100%}
+.gift{background:linear-gradient(#4A3F86,#8B74BF);color:#fff;border-radius:22px;padding:16px;margin-bottom:14px;text-align:center}.gift h2{color:#fff}.gift .btn{margin-top:12px;background:#FFDB8E;color:#3A2B4F}
+.gpick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.gpick button{min-height:60px;border-radius:18px;border:3px solid transparent;font:800 18px ui-rounded,system-ui,sans-serif;color:#3A2B4F;cursor:pointer}.gpick .g{background:#FFB3C9}.gpick .b{background:#9CCBF2}.gpick button[aria-pressed=true]{border-color:var(--ink)}
 </style></head><body><main id="app"></main>
 <script src="../config.js"></script>
 <script>
@@ -171,6 +212,11 @@ function baby(w,u=''){
 const MS=[[3,"Implantation","The embryo settles into the lining of the uterus."],[6,"Heartbeat","A tiny heart begins to flicker."],[8,"Fingers and toes","Little hands and feet start to form."],[10,"Organs in place","All the vital organs have formed."],[12,"Makes a fist","Reflexes arrive and fingers curl."],[16,"Hears your voice","Ears are in place and picking up sound."],[18,"Yawns and hiccups","Baby is stretching and practicing."],[20,"Halfway!","Swallowing begins and a waxy coat protects the skin."],[24,"Lungs branching","Hearing sharpens. Baby may jump at loud noises."],[26,"Eyes opening","Baby responds to light and your voice."],[28,"Blinks and dreams","Fat stores build up under the skin."],[32,"Practices breathing","Most babies turn head-down soon."],[36,"Dropping low","Baby settles into the pelvis."],[40,"Meet baby","Full term. Ready to meet you!"]];
 const RF=["Waiting is its own kind of work. “Wait for the LORD; be strong.” (Ps 27:14)","You can’t make anything happen today, and you don’t have to. God holds what you can’t. (Ps 121:2)","Early days are tender. Whatever this week holds, “the steadfast love of the LORD never ceases.” (Lam 3:22)","A tiny heart is forming, already known to God. “Your eyes saw my unformed substance.” (Ps 139:16)","That first flicker of a heartbeat is a small mercy. You were knit together this way too. (Ps 139:13)","Rest isn’t laziness this week. The Lord gives sleep to those he loves. (Ps 127:2)","Weariness and nausea are real. Ask for strength one day at a time. “Give us this day our daily bread.” (Matt 6:11)","Mood swings don’t mean you’re failing. His mercies are “new every morning.” (Lam 3:23)","Everything essential is in place now. You didn’t arrange it, and the One who did isn’t finished. (Phil 1:6)","Pray for this little one, even before you have a name. God hears. (Ps 116:1)","A first-trimester finish line. Gratitude is a good way to mark it. “Forget not all his benefits.” (Ps 103:2)","Energy may be coming back. Spend a little of it on thanksgiving. (1 Thess 5:18)","“Be still, and know that I am God.” Enough for a busy mind. (Ps 46:10)","Your body is doing quiet, patient work. So does God, often unseen. (Ps 139:15)","Baby may start to hear your voice. God quiets his children by his love, and so can you. (Zeph 3:17)","Anxious? “Do not be anxious about anything,” but bring everything to God in prayer. (Phil 4:6)","Scan season is near. Bring your fears to the Lord first, then to the nurse. (1 Pet 5:7)","You are carrying a person God knows completely, and you aren’t carrying it alone. (Ps 139:1)","Halfway. Take a breath and thank God for every day that got you here. (Ps 118:24)","Strength for today is enough. Tomorrow will bring its own. (Matt 6:34)","Every flutter and kick is a small reminder: “fearfully and wonderfully made.” (Ps 139:14)","Aching back? Ask for help. That isn’t weakness. Bear one another’s burdens. (Gal 6:2)","“The LORD bless you and keep you.” Say it over yourself tonight. (Num 6:24)","You’re allowed to be tired. The Shepherd will “gently lead those who are with young.” (Isa 40:11)","Every wiggle you feel is watched over by the One who fashions hearts. (Ps 33:15)","If sleep is hard: “In peace I will both lie down and sleep.” (Ps 4:8)","Third trimester. “My times are in your hand,” and so is this little one. (Ps 31:15)","Fear about birth is common. God is “a very present help” and he promised to be. (Ps 46:1)","Heavy and uncomfortable? Grace meets you here. “My grace is sufficient for you.” (2 Cor 12:9)","Nesting is a kind of faith: preparing for someone you haven’t met yet. (Heb 11:1)","Pack the bag, then pray over it. Every ordinary thing can be offered to God. (Col 3:17)","“Cast your burden on the LORD, and he will sustain you.” (Ps 55:22)","Practice contractions are only rehearsals. God’s faithfulness isn’t. (Ps 36:5)","A whole person, knit together in secret. Be amazed, and be thankful. (Ps 139:15)","Rest as much as you can. “Unless the LORD builds the house,” you don’t have to hold it all up. (Ps 127:1)","Full term. Wait with hope: “I wait for the LORD, my soul waits.” (Ps 130:5)","Any day now. Whatever the birth looks like, you will be held. “Fear not, for I am with you.” (Isa 41:10)","Keep it simple today: breathe, pray, rest. The Lord is near. (Phil 4:5)","“For this child I prayed.” Whenever baby arrives, give thanks. (1 Sam 1:27)"];
 const PR=[[2,"pinpoint",0,0],[3,"pinpoint",0,0],[4,"poppy seed",0.1,0],[5,"apple seed",0.3,0],[6,"lentil",0.6,0],[7,"blueberry",1,0.5],[8,"kidney bean",1.6,1],[9,"grape",2.3,2],[10,"kumquat",3.1,4],[11,"strawberry",4.1,7],[12,"lime",5.4,14],[13,"peach",7.4,23],[14,"lemon",8.7,43],[15,"apple",10.1,70],[16,"avocado",11.6,100],[17,"pear",13,140],[18,"bell pepper",14.2,190],[19,"tomato",15.3,240],[20,"carrot",25.6,300],[21,"pomegranate",26.7,360],[22,"mango",27.8,430],[23,"grapefruit",28.9,500],[24,"ear of corn",30,600],[25,"cauliflower",34.6,660],[26,"head of lettuce",35.6,760],[27,"broccoli",36.6,875],[28,"eggplant",37.6,1005],[29,"butternut squash",38.6,1150],[30,"cabbage",39.9,1320],[31,"coconut",41.1,1500],[32,"spaghetti squash",42.4,1700],[33,"pineapple",43.7,1920],[34,"cantaloupe",45,2150],[35,"honeydew",46.2,2380],[36,"romaine lettuce",47.4,2620],[37,"leek",48.6,2860],[38,"pumpkin",49.8,3080],[39,"mini watermelon",50.7,3290],[40,"watermelon",51.2,3460]];const R=w=>PR[Math.max(2,Math.min(40,w))-2];
+// Opens the reveal game over the whole screen. Closing it calls done().
+function openReveal(opt,done){
+  const box=document.createElement('div');box.id='rvbox';box.innerHTML='<div></div>';document.body.appendChild(box);document.body.style.overflow='hidden';
+  const g=revealGame(box.firstChild,Object.assign({},opt,{onClose(){g.stop();box.remove();document.body.style.overflow='';if(done)done()}}));
+}
 const DAY=864e5,$=s=>document.querySelector(s),app=$('#app');
 const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
@@ -180,6 +226,269 @@ const pick=w=>{let r=D[0];for(const e of D)if(e[0]<=w)r=e;return r};
 const cm=v=>v<0.1?'microscopic':v<10?v.toFixed(1)+' cm':Math.round(v)+' cm';
 const inch=v=>v<0.1?'':(v/2.54).toFixed(1)+' in';
 const wt=g=>g<1?'under 1 g':g>=1000?(g/1000).toFixed(1)+' kg ('+(g/453.6).toFixed(1)+' lb)':g+' g ('+(g/28.35).toFixed(1)+' oz)';
+/* Knit the secret: a small gender reveal game.
+   revealGame(el, {who:'mom'|'dad'|'friend', answer: async guess=>'girl'|'boy', tally, onDone, onClose})
+   The answer is only asked for once the blanket is finished.
+   Friends get the undercover version: no guess, neutral yarn, and nothing about a boy or a girl until the blanket shows it. */
+function revealGame(el,opt){
+  const COLS=27,ROWS=20,EACH=ROWS/2,TAU=Math.PI*2;
+  const PINK=['#FF9DBB','#E8779A'],BLUE=['#86C3F3','#5C9FDB'],CREAM=['#FFF6E6','#E9D7BC'],GOLD=['#FFDB8E','#E5B24F'];
+  const YARN={girl:PINK,boy:BLUE},MIX=[GOLD,['#8FD3BC','#62B79B'],['#CDB8F0','#A48BD0'],['#FFC59E','#E89B6C']],quiet=opt.who==='friend',LATE=quiet?1.5:0;
+  const still=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+  const ease=t=>1-(1-t)**3,back=t=>1+2.7*(t-1)**3+1.7*(t-1)**2;
+
+  /* ---------- page parts ---------- */
+  el.innerHTML='<div class="rv"><canvas aria-hidden="true"></canvas><div class="ui"></div><button class="snd" type="button" aria-label="Sound on or off"></button><button class="cls" type="button" aria-label="Close the game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+  const root=el.firstChild,cv=root.querySelector('canvas'),ui=root.querySelector('.ui'),snd=root.querySelector('.snd'),x=cv.getContext('2d');
+  let W=0,H=0,D=1,sprites={};
+  function size(){W=root.clientWidth;H=root.clientHeight;D=Math.min(window.devicePixelRatio||1,2);cv.width=W*D;cv.height=H*D;sprites={};place()}
+
+  /* ---------- sound: a music box playing Brahms' lullaby, one note per catch ---------- */
+  const T1=[64,64,67,64,64,67,64,67,72,71,69,69,67,62,64,65,62,62,64,65],T2=[62,65,71,69,67,71,72];
+  const T3=[[60,.5],[60,.5],[72,2],[69,.5],[65,.5],[67,2],[64,.5],[60,.5],[65,1],[67,1],[69,1],[67,2],[60,.5],[60,.5],[72,2],[69,.5],[65,.5],[67,2],[64,.5],[60,.5],[65,1],[64,1],[62,1],[60,3]];
+  const BASS=[[1,53],[4,48],[7,55],[10,48],[13,53],[16,48],[19,55],[22,48]];
+  let ac=null,mute=false,bus=null;
+  const wake=()=>{if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();bus.gain.value=.5;bus.connect(ac.destination)}catch(e){}};
+  function note(m,when=0,vol=.5,len=1.6){
+    if(!ac||mute)return;const t=ac.currentTime+when,f=440*2**((m+12-69)/12);
+    [[1,1],[2,.22],[4.1,.1]].forEach(([k,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a,t+.006);g.gain.exponentialRampToValueAtTime(.0008,t+len/k**.5);o.connect(g);g.connect(bus);o.start(t);o.stop(t+len+.05)});
+  }
+  const lullaby=()=>{const b=.46;let t=.1;T3.forEach(([m,l])=>{note(m,t*b,.5,1.9);t+=l});BASS.forEach(([at,m])=>{[0,7,12].forEach((k,i)=>note(m+k-12,(at+.1+i)*b,.2,1.8))})};
+  const icon=()=>{snd.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>'+(mute?'<path d="M16 9.5l5 5M21 9.5l-5 5"/>':'<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>')+'</svg>';snd.setAttribute('aria-pressed',String(!mute))};
+  const cls=root.querySelector('.cls');if(opt.onClose)cls.onclick=opt.onClose;else cls.remove();
+  snd.onclick=()=>{mute=!mute;if(bus)bus.gain.value=mute?0:.5;icon()};icon();
+
+  /* ---------- the knitted picture: IT'S A / GIRL or BOY ---------- */
+  const F={I:['111','010','010','010','111'],T:['111','010','010','010','010'],"'":['1','1','0','0','0'],S:['111','100','111','001','111'],A:['010','101','111','101','101'],
+    G5:['01110','10001','10000','10111','10001','10001','01110'],I5:['111','010','010','010','010','010','111'],R5:['11110','10001','10001','11110','10100','10010','10001'],L5:['10000','10000','10000','10000','10000','10000','11111'],
+    B5:['11110','10001','10001','11110','10001','10001','11110'],O5:['01110','10001','10001','10001','10001','10001','01110'],Y5:['10001','10001','01010','00100','00100','00100','00100']};
+  function picture(w){
+    const m=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+    const put=(k,cx,ry)=>{F[k].forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='1')m[ry+j][cx+i]=1}));return cx+F[k][0].length+1};
+    let c=4;['I','T',"'",'S'].forEach(k=>{c=put(k,c,3)});put('A',c+2,3);
+    c=w==='girl'?3:5;(w==='girl'?['G5','I5','R5','L5']:['B5','O5','Y5']).forEach(k=>{c=put(k,c,10)});
+    for(let i=1;i<COLS;i+=3){m[1][i]=1;m[18][i]=1}
+    return m;
+  }
+
+  /* ---------- game state ---------- */
+  let mode='intro',guess='',ans=null,pic=null,rows=[],slide=0,balls=[],bits=[],conf=[],wait=0,lastX=0,held=0,holding=false,t0=0,now=0,phaseT=0,prog=0,played=0,hint=true,strand=CREAM,dead=false,began=0,took=0,last=-1;
+  const cnt={girl:0,boy:0},fly={girl:0,boy:0};
+  const lamb={x:0,to:0,dir:1,step:0,hop:0};
+  let G={};
+  function place(){
+    const c=Math.min((Math.min(W,420)-56)/COLS,H*.33/ROWS/.84),rh=c*.84;
+    G={c,rh,bw:c*COLS,bh:rh*ROWS,needle:H-rh*ROWS-26};
+    G.ground=G.needle-14;
+    const words=(opt.tally?236:196)+(W<370?22:0);G.top2=clamp(H*.2,74,190);G.c2=Math.max(5.5,Math.min((Math.min(W,440)-28)/COLS,(H-G.top2-words-26)/ROWS/.84));
+    lamb.x=lamb.x?clamp(lamb.x,40,W-40):W/2;lamb.to=clamp(lamb.to||W/2,40,W-40);
+    const hb=ui.querySelector('.hb');if(hb)setHold(hb);
+  }
+
+  /* ---------- drawing ---------- */
+  function stitch(col,w,h){
+    const k=col[0]+w.toFixed(1);if(sprites[k])return sprites[k];
+    const s=document.createElement('canvas');s.width=Math.ceil(w*D)+2;s.height=Math.ceil(h*1.35*D)+2;const c=s.getContext('2d');c.scale(D,D);
+    [[.27,-.46],[.73,.46]].forEach(([p,r])=>{c.fillStyle=col[1];c.beginPath();c.ellipse(w*p,h*.7,w*.235,h*.63,r,0,TAU);c.fill();c.fillStyle=col[0];c.beginPath();c.ellipse(w*p-w*.02,h*.64,w*.19,h*.56,r,0,TAU);c.fill()});
+    return sprites[k]=s;
+  }
+  const put=(col,px,py,w,h,sx=1)=>{const s=stitch(col,w,h);if(sx===1)x.drawImage(s,px,py,w+2/D,h*1.35+2/D);else x.drawImage(s,px+w*(1-sx)/2,py,w*sx,h*1.35)};
+  const dot=(px,py,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(px,py,r,0,TAU);x.fill()};
+  function yarn(px,py,r,col,rot){
+    x.save();x.translate(px,py);x.rotate(rot);dot(0,0,r,col[0]);
+    x.beginPath();x.arc(0,0,r,0,TAU);x.clip();x.strokeStyle=col[1];x.lineWidth=r*.11;x.lineCap='round';
+    for(let i=-2;i<3;i++){x.beginPath();x.arc(-r*1.15,i*r*.42,r*1.35,-.72,.72);x.stroke()}
+    x.strokeStyle='rgba(255,255,255,.55)';for(let i=-1;i<2;i++){x.beginPath();x.arc(i*r*.45,r*1.5,r*1.4,-2.2,-.95);x.stroke()}
+    x.restore();
+  }
+  const STARS=Array.from({length:46},()=>[Math.random(),Math.random()*.62,rnd(.6,1.7),rnd(0,6)]);
+  function sky(dim){
+    const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3B326F');g.addColorStop(.55,'#7562B0');g.addColorStop(1,'#C9AEE4');x.fillStyle=g;x.fillRect(0,0,W,H);
+    STARS.forEach(s=>{x.globalAlpha=still?.8:.55+.4*Math.sin(now*1.6+s[3]);dot(s[0]*W,s[1]*H,s[2],'#fff')});x.globalAlpha=1;
+    const mx=W*.84,my=mode==='intro'?H*.45:mode==='reveal'?52:Math.max(118,H*.2);x.globalAlpha=.14;dot(mx,my,44,'#FFF3C4');x.globalAlpha=1;
+    x.fillStyle='#FFF3C4';x.beginPath();x.arc(mx,my,23,.62,4.86);x.arc(mx+10.5,my-7.4,19.6,4.1,1.38,true);x.closePath();x.fill();
+    if(dim){x.fillStyle='rgba(42,33,66,'+dim+')';x.fillRect(0,0,W,H)}
+    const y=mode==='reveal'?G.top2+G.c2*.84*ROWS*.62:mode==='intro'?(ui.querySelector('.pick')||{offsetTop:H*.7}).offsetTop-34:G.ground+6;
+    x.fillStyle='#E3D6F6';for(let i=-1;i<7;i++)cloud(i*W/5+(still?0:Math.sin(now*.2+i)*6),y+4,W*.13);
+    x.fillStyle='#FBF8FF';for(let i=-1;i<6;i++)cloud(i*W/4+W*.09,y+26,W*.17);x.fillRect(0,y+30,W,H);
+  }
+  function cloud(px,py,r){x.beginPath();x.arc(px,py,r,0,TAU);x.fill()}
+  function drawLamb(px,py,s,dir,step,hop,asleep){
+    x.save();x.translate(px,py-hop);x.scale(s*dir,s);
+    x.fillStyle='rgba(74,63,134,.18)';x.beginPath();x.ellipse(0,hop/s+1,30,5,0,0,TAU);x.fill();
+    x.strokeStyle='#6B5A86';x.lineWidth=6;x.lineCap='round';[-14,-6,8,16].forEach((lx,i)=>{const k=Math.sin(step+i*1.7)*5;x.beginPath();x.moveTo(lx,-14);x.lineTo(lx+k,-3);x.stroke()});
+    x.fillStyle='#E9E0F5';[[-18,-24,13],[0,-20,15],[16,-24,13],[-6,-34,13],[10,-34,12]].forEach(c=>cloud(...c));
+    x.fillStyle='#fff';[[-18,-27,12],[-2,-24,14],[14,-27,12],[-8,-36,12],[8,-36,12],[-26,-30,6]].forEach(c=>cloud(...c));
+    x.fillStyle='#FFD9C7';x.beginPath();x.ellipse(29,-35,11,12.5,.25,0,TAU);x.fill();
+    x.fillStyle='#F3BFA9';x.beginPath();x.ellipse(17,-37,4,8,1.1,0,TAU);x.fill();
+    x.fillStyle='#fff';[[23,-46,6],[30,-48,6.5],[36,-44,5]].forEach(c=>cloud(...c));
+    x.strokeStyle='#4B3B5E';x.lineWidth=2;if(asleep){x.beginPath();x.arc(32,-37,3,.2,Math.PI-.2);x.stroke()}else{dot(32,-37,2.3,'#4B3B5E');dot(32.8,-37.8,.8,'#fff')}
+    x.beginPath();x.arc(36,-29.5,2.6,.3,Math.PI-.5);x.stroke();x.globalAlpha=.6;dot(28,-31,3,'#FF9DB5');x.globalAlpha=1;
+    x.restore();
+  }
+  function basket(px,py,s){
+    x.save();x.translate(px,py);x.scale(s,s);
+    x.fillStyle='#B97F45';x.beginPath();x.moveTo(-31,-21);x.lineTo(31,-21);x.quadraticCurveTo(28,2,20,2);x.lineTo(-20,2);x.quadraticCurveTo(-28,2,-31,-21);x.fill();
+    x.fillStyle='#DBA562';for(let r=0;r<3;r++)for(let i=0;i<7;i++){if((i+r)%2)continue;const w=62-r*6;x.fillRect(-w/2+i*w/7,-18+r*6.4,w/7-.6,5.2)}
+    x.fillStyle='#EBBE80';x.beginPath();x.roundRect(-34,-25,68,7,3.5);x.fill();x.restore();
+  }
+  function needles(y,a){
+    x.save();x.globalAlpha=a;x.strokeStyle='#C98F4E';x.lineWidth=9;x.lineCap='round';const l=W/2-G.bw/2-14,r=W/2+G.bw/2+14;x.beginPath();x.moveTo(l,y);x.lineTo(r,y);x.stroke();x.strokeStyle='#F0C68B';x.lineWidth=3;x.beginPath();x.moveTo(l,y-2);x.lineTo(r,y-2);x.stroke();dot(l-2,y,8,'#E5628A');dot(l-4,y-2,2.5,'rgba(255,255,255,.6)');x.restore();
+  }
+  function fabric(){
+    const {c,rh,bw,needle}=G,l=W/2-bw/2;x.save();x.beginPath();x.rect(0,needle,W,H);x.clip();
+    if(rows.length){x.fillStyle='rgba(74,63,134,.16)';x.fillRect(l+3,needle,bw,(rows.length-slide)*rh+6)}
+    rows.forEach((r,i)=>{const j=rows.length-1-i,y=needle+(j-slide)*rh;const col=mode==='hold'&&holding&&!still&&Math.sin(now*(5+prog*16)+i*.9)>0?(r===PINK?BLUE:PINK):r;for(let k=0;k<COLS;k++)put(col,l+k*c,y,c,rh)});
+    x.restore();needles(needle,1);
+  }
+  function finished(t){
+    const k=ease(clamp(t/1,0,1)),c=lerp(G.c,G.c2,k),rh=c*.84,top=lerp(G.needle,G.top2,k),l=W/2-c*COLS/2,win=YARN[ans];
+    needles(G.needle+t*260,clamp(1-t*1.6,0,1));
+    const up=still?1:back(clamp((t-LATE-2.7)/.7,0,1));if(t>LATE+2.7||still)baby(W/2-c*2,top+6-30*up,c*2.7);
+    x.fillStyle='rgba(74,63,134,.2)';x.beginPath();x.roundRect(l+4,top+6,c*COLS,rh*ROWS+8,8);x.fill();
+    const edge=t>LATE+1.2?win[0]:CREAM[0];for(let i=0;i<=COLS;i++)dot(l+i*c,top+rh*ROWS+rh*.2,c*.52,edge);for(let j=0;j<=ROWS;j++){dot(l,top+j*rh+2,c*.42,edge);dot(l+c*COLS,top+j*rh+2,c*.42,edge)}
+    x.fillStyle=t>LATE+1.6||still?win[1]:CREAM[1];x.fillRect(l,top,c*COLS,rh*ROWS+rh*.3);
+    for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
+      const d=Math.hypot(i-COLS/2,(j-ROWS/2)*1.1),first=rows[ROWS-1-j]||CREAM,a=still?9:(t-LATE-.15-d*.018)/.3,b=still?9:(t-LATE-1.05-d*.075)/.36;
+      const fin=pic[j][i]?CREAM:win;let col=first,s=1;
+      if(b>0){s=Math.abs(Math.cos(clamp(b,0,1)*Math.PI));col=b<.5?CREAM:fin}else if(a>0){s=Math.abs(Math.cos(clamp(a,0,1)*Math.PI));col=a<.5?first:CREAM}
+      put(col,l+i*c,top+j*rh,c,rh,Math.max(s,.08)>.98?1:Math.max(s,.08));
+    }
+    if(t>LATE+2.7||still){const s=c*2.7;[-1,1].forEach(q=>dot(W/2-c*2+q*s*1.02,top+4,s*.26,'#FFC7AE'));const p=still?1:ease(clamp((t-LATE-3.1)/.8,0,1));drawLamb(lerp(W+50,W/2+c*8.2,p),top+4,c/14.5,-1,p<1?t*16:0,0,p===1)}
+  }
+  function baby(px,py,r){
+    dot(px,py,r,'#FFC7AE');x.fillStyle=YARN[ans][0];x.beginPath();x.arc(px,py-r*.12,r*1.04,Math.PI*1.04,-Math.PI*.04);x.quadraticCurveTo(px,py-r*.62,px-r*1.03,py-r*.24);x.fill();dot(px,py-r*1.18,r*.24,CREAM[0]);
+    x.strokeStyle='#6B4A58';x.lineWidth=r*.075;x.lineCap='round';[-.38,.38].forEach(q=>{x.beginPath();x.arc(px+q*r,py-r*.02,r*.16,.15,Math.PI-.15);x.stroke()});
+    x.beginPath();x.arc(px,py+r*.2,r*.15,.2,Math.PI-.2);x.stroke();x.globalAlpha=.6;dot(px-r*.6,py+r*.22,r*.15,'#FF9DB5');dot(px+r*.6,py+r*.22,r*.15,'#FF9DB5');x.globalAlpha=1;
+  }
+  const heart=(px,py,s,c,r=0)=>{x.save();x.translate(px,py);x.rotate(r);x.scale(s,s);x.fillStyle=c;x.beginPath();x.moveTo(0,.9);x.bezierCurveTo(-1.5,-.1,-.8,-1.1,0,-.4);x.bezierCurveTo(.8,-1.1,1.5,-.1,0,.9);x.fill();x.restore()};
+
+  /* ---------- playing ---------- */
+  function spawn(){
+    const open=quiet?['girl']:['girl','boy'].filter(k=>cnt[k]+fly[k]<EACH);if(!open.length||balls.length>3||rows.length+balls.length>=ROWS+(quiet?1:0))return;
+    let k=open[0];if(open.length===2){const d=cnt.girl+fly.girl-cnt.boy-fly.boy;k=Math.abs(d)>=2?(d>0?'boy':'girl'):Math.random()<.5?'girl':'boy'}
+    const m=46,far=Math.min(W*.55,230);let nx=clamp(lastX+rnd(-far,far),m,W-m);if(Math.abs(nx-lastX)<50)nx=nx<W/2?Math.min(W-m,nx+90):Math.max(m,nx-90);
+    lastX=nx;fly[k]++;let c=YARN[k];if(quiet){last=(last+1+Math.floor(Math.random()*3))%4;c=MIX[last]}balls.push({k,c,x0:nx,x:nx,y:58,v:(G.ground-60)/(still?3.4:lerp(2.7,1.9,rows.length/ROWS)),r:18,rot:rnd(0,6),s:rnd(0,6),to:0});
+  }
+  function take(b){
+    balls.splice(balls.indexOf(b),1);fly[b.k]--;cnt[b.k]++;rows.push(b.c);slide=1;strand=b.c;lamb.hop=9;note(T1[rows.length-1]);
+    if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
+    for(let i=0;i<7;i++)bits.push({x:b.x,y:b.y,vx:rnd(-80,80),vy:rnd(-150,-40),l:.8,c:b.c[0]});
+    hud();if(rows.length===ROWS){took=now-began;setTimeout(()=>{if(mode==='play')quiet?toDone():toHold()},700)}
+  }
+  function step(dt){
+    lamb.to=clamp(lamb.to,40,W-40);const dx=lamb.to-lamb.x,mv=clamp(dx,-820*dt,820*dt);lamb.x+=mv;if(Math.abs(mv)>.5){lamb.dir=mv>0?1:-1;lamb.step+=Math.abs(mv)*.16}lamb.hop=Math.max(0,lamb.hop-60*dt);slide=Math.max(0,slide-dt*5);
+    if(mode==='play'){
+      if(keys)lamb.to=clamp(lamb.x+keys*70,40,W-40);
+      wait-=dt;if(wait<=0&&!hint&&rows.length<ROWS){spawn();wait=lerp(.95,.72,rows.length/ROWS)}
+      const by=G.ground-52;
+      balls.slice().forEach(b=>{
+        if(b.to){const k=1-Math.exp(-dt*13);b.x=lerp(b.x,lamb.x,k);b.y=lerp(b.y,by,k);if(Math.hypot(b.x-lamb.x,b.y-by)<20)take(b);return}
+        b.y+=b.v*dt;b.x=b.x0+Math.sin(now*1.7+b.s)*9;b.rot+=dt*1.4;
+        if(b.y>by-14&&b.y<by+26&&Math.abs(b.x-lamb.x)<48)take(b);
+        else if(b.y>G.ground+4){balls.splice(balls.indexOf(b),1);fly[b.k]--;for(let i=0;i<5;i++)bits.push({x:b.x,y:G.ground,vx:rnd(-50,50),vy:rnd(-90,-30),l:.6,c:'#fff'})}
+      });
+    }
+    bits=bits.filter(b=>{b.l-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=260*dt;return b.l>0});
+  }
+  function draw(){
+    x.setTransform(D,0,0,D,0,0);
+    if(mode==='reveal'){
+      const t=(now-phaseT);sky(quiet?0:Math.max(0,.34-t*.5));finished(t);
+      conf=conf.filter(c=>{c.y+=c.v/60;c.r+=c.w;c.x+=Math.sin(now*2+c.p)*.6;if(c.h)heart(c.x,c.y,c.s,c.c,Math.sin(c.r)*.6);else{x.save();x.translate(c.x,c.y);x.rotate(c.r);x.fillStyle=c.c;x.fillRect(-c.s*.4,-c.s*.8,c.s*.8,c.s*1.6);x.restore()}return c.y<H+20});
+      if(t<.5&&!still&&!quiet){x.fillStyle='rgba(255,246,222,'+(1-t*2)+')';x.fillRect(0,0,W,H)}return;
+    }
+    sky(mode==='hold'&&!quiet?.34:0);const big=mode==='intro';
+    if(big){
+      const a=ui.querySelector('.in'),z=ui.querySelector('.pick'),top=a?a.offsetHeight:H*.3,end=z?z.offsetTop:H*.72,s=clamp((end-top-22)/104,.8,2.3),y=Math.min(end-14,(top+end)/2+58*s);lamb.x=W/2;drawLamb(W/2,y,s,1,0,still?0:Math.abs(Math.sin(now*1.6))*3,false);
+      const b=still?0:Math.abs(Math.sin(now*1.6))*3;yarn(W/2-22*s,y-76*s-b,13*s,quiet?MIX[1]:PINK,.3);yarn(W/2+10*s,y-77*s-b,13*s,quiet?MIX[2]:BLUE,-.4);yarn(W/2-6*s,y-84*s-b,13*s,CREAM,1);basket(W/2-5*s,y-46*s-b,s*.95);return;
+    }
+    fabric();
+    if(mode==='play'||mode==='hold'){
+      x.strokeStyle=strand[1];x.lineWidth=3;x.beginPath();x.moveTo(lamb.x,G.ground-44);x.quadraticCurveTo(lamb.x+lamb.dir*-46,G.ground-8,W/2+G.bw/2-6,G.needle-2);x.stroke();
+      drawLamb(lamb.x,G.ground,1,lamb.dir,lamb.step,lamb.hop,false);
+      if(rows.length)yarn(lamb.x-10,G.ground-68-lamb.hop,12,rows[rows.length-1],.4);if(rows.length>1)yarn(lamb.x+10,G.ground-69-lamb.hop,12,rows[rows.length-2],-.5);
+      basket(lamb.x,G.ground-47-lamb.hop,1.05);
+    }
+    balls.forEach(b=>{x.strokeStyle=b.c[0];x.lineWidth=2.6;x.lineCap='round';x.beginPath();for(let i=0;i<=8;i++){const yy=b.y-14-i*5,xx=b.x+Math.sin(now*5+i*.8+b.s)*(2+i*.7);i?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();yarn(b.x,b.y,b.r,b.c,b.rot)});
+    bits.forEach(b=>{x.globalAlpha=clamp(b.l*1.6,0,1);heart(b.x,b.y,6,b.c)});x.globalAlpha=1;
+    if(mode==='hold'&&!quiet){
+      const q=G.hold,pul=still?0:Math.sin(now*(3+prog*9))*(2+prog*4);x.globalAlpha=.25;dot(q.x,q.y,q.r+16+pul,'#FFDB8E');x.globalAlpha=1;yarn(q.x,q.y,q.r+pul*.5,GOLD,now*(.2+prog*1.6));
+      x.lineWidth=9;x.strokeStyle='rgba(255,255,255,.3)';x.beginPath();x.arc(q.x,q.y,q.r+14,0,TAU);x.stroke();x.strokeStyle='#fff';x.lineCap='round';x.beginPath();x.arc(q.x,q.y,q.r+14,-Math.PI/2,-Math.PI/2+TAU*prog);x.stroke();
+      dot(q.x,q.y,q.r*.66,'rgba(255,246,222,.93)');
+    }
+  }
+
+  /* ---------- screens ---------- */
+  const LINE={mom:'Help the little lamb finish the blanket. When the last row is knit, you’ll know who’s been keeping you company.',dad:'Help the little lamb finish the blanket. When the last row is knit, you’ll know who you’re about to meet.',friend:'Baby needs a blanket, and the little lamb can’t carry all this yarn alone. Catch enough to knit twenty rows.'};
+  function intro(){
+    mode='intro';
+    ui.innerHTML='<div class="in"><h1>'+(quiet?'Help the lamb knit a blanket':'There’s a secret in this yarn')+'</h1><p>'+(LINE[opt.who]||LINE.friend)+'</p></div><div class="pick">'+(quiet?'<button class="again go" data-g="">Start knitting</button><p class="tip">Drag to move the lamb</p>':'<h2>First, what’s your guess?</h2><div class="two"><button class="g" data-g="girl">Girl</button><button class="b" data-g="boy">Boy</button></div><button class="txt" data-g="">I’m not guessing</button>')+'</div>';
+    snd.style.display='none';
+    ui.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{guess=b.dataset.g;wake();play()});
+  }
+  const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+  function hud(){
+    const h=ui.querySelector('.hud');if(!h)return;const d=cnt.girl-cnt.boy,n=rows.length;
+    if(quiet){h.children[0].textContent=n+' of '+ROWS;h.children[1].textContent=n===0?'Drag to move the lamb':n<6?'Catch the yarn':n<11?'It’s coming along':n<16?'Over halfway':n<ROWS?'Nearly there':'All done!';h.children[2].textContent=mmss(now-began);return}
+    h.children[0].textContent=cnt.girl;h.children[2].textContent=cnt.boy;
+    h.children[1].textContent=n===0?'Drag to move the lamb':n===ROWS?'It’s a tie!':n<5?'Catch the yarn':d===0?'All even':d>0?'Pink is ahead':'Blue is ahead';
+  }
+  function play(){mode='play';snd.style.display='';lastX=W/2;lamb.x=lamb.to=W/2;wait=.4;hint=false;began=now;ui.innerHTML='<div class="hud'+(quiet?' q':'')+'"><span class="g">0</span><b></b><span class="b">0</span></div>';hud()}
+  function setHold(b){const top=(ui.querySelector('.hold')||{}).offsetHeight||110,r=clamp((G.ground-88-top)/2-16,30,74);G.hold={x:W/2,y:(top+G.ground-88)/2+2,r};b.style.fontSize=r<48?'13px':'';b.style.left=G.hold.x+'px';b.style.top=G.hold.y+'px';b.style.width=b.style.height=(r+14)*2+'px'}
+  function toHold(){
+    mode='hold';balls=[];lamb.to=W/2;
+    ui.innerHTML='<div class="hold fade"><h2>Ten pink. Ten blue.</h2><p>The last row decides it.</p></div><button class="hb" type="button">Press<br>and hold</button>';
+    const b=ui.querySelector('.hb');setHold(b);
+    const on=e=>{if(e)e.preventDefault();wake();if(ac&&ac.state==='suspended')ac.resume();holding=true;if(!ans)ask();b.innerHTML='Keep<br>holding'},off=()=>{if(!holding)return;holding=false;if(mode==='hold')b.innerHTML='Hold<br>again'};
+    b.onpointerdown=e=>{try{b.setPointerCapture(e.pointerId)}catch(z){}on(e)};b.onpointerup=b.onpointercancel=off;b.oncontextmenu=e=>e.preventDefault();
+    b.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)on(e)};b.onkeyup=off;b.onclick=e=>{if(e.detail===0&&!holding&&prog<.02)on()};
+  }
+  // Friends: an ordinary "you won" screen. Tapping the button is what turns the blanket over.
+  function toDone(){
+    mode='hold';balls=[];lamb.to=W/2;
+    ui.innerHTML='<div class="hold fade"><h2>You finished the blanket!</h2><p>Twenty rows in '+mmss(took)+'. The lamb is impressed.</p></div><div class="won fade"><button class="again" type="button">See your blanket</button></div>';
+    const b=ui.querySelector('.won button'),p=ui.querySelector('.hold p');b.onclick=async()=>{wake();if(ac&&ac.state==='suspended')ac.resume();b.disabled=true;b.textContent='One moment';await ask();if(dead)return;if(ans){T2.forEach((m,i)=>note(m,.15+i*.21,.5));reveal()}else{b.disabled=false;b.textContent='Try again';p.textContent='We couldn’t load it. Check your connection and try again.'}};
+  }
+  let asking=false;async function ask(){if(asking)return;asking=true;try{ans=await opt.answer(guess)}catch(e){holding=false;const b=quiet?null:ui.querySelector('.hb'),q=ui.querySelector('.hold p');if(b)b.innerHTML='Try<br>again';if(q&&!quiet)q.textContent='We couldn’t reach the server. Check your connection, then hold again.'}asking=false}
+  function reveal(){
+    mode='reveal';phaseT=now;pic=picture(ans);while(rows.length<ROWS)rows.push(rows.length%2?PINK:BLUE);ui.innerHTML='<p class="sr" role="status">It’s a '+ans+'!</p>';
+    if(!quiet)note(60,0,.3,2.4);setTimeout(()=>{if(!dead&&mode==='reveal')lullaby()},still?200:LATE*1000+1500);
+    if(!still)for(let i=0;i<110;i++)setTimeout(()=>{if(!dead&&mode==='reveal')conf.push({x:rnd(0,W),y:-14,v:rnd(95,190),r:rnd(0,6),w:rnd(-.08,.08),p:rnd(0,6),s:rnd(5,9),h:i%2,c:[YARN[ans][0],YARN[ans][0],'#FFDB8E','#fff','#CDB8F0'][i%5]})},LATE*1000+1500+i*45);
+    setTimeout(()=>{
+      if(dead||mode!=='reveal')return;const T=typeof opt.tally==='function'?opt.tally():opt.tally,right=guess===ans;
+      const g=guess?(right?'You guessed '+guess+', and you were right.':'You guessed '+guess+'. Surprise!'):'';
+      ui.insertAdjacentHTML('beforeend','<div class="end fade"><h2>'+(quiet?'Yes, really!':'Hello, little '+ans)+'</h2>'+(quiet?'<p>It’s a '+ans+'. Mom and dad wanted you to find out like this.</p>':g?'<p>'+g+'</p>':'')+(T?'<p>So far, '+T.girl+' guessed girl and '+T.boy+' guessed boy.'+(T.note?' ('+T.note+')':'')+'</p>':'')+'<p class="q">“You knitted me together in my mother’s womb.”<br>Psalm 139:13 (ESV)</p><button class="again" type="button">Play it again</button></div>');
+      ui.querySelector('.again').onclick=reset;if(opt.onDone)opt.onDone(ans,guess);
+    },still?300:LATE*1000+3900);
+  }
+  function reset(){rows=[];balls=[];bits=[];conf=[];cnt.girl=cnt.boy=fly.girl=fly.boy=0;prog=0;played=0;holding=false;slide=0;last=-1;intro()}
+
+  /* ---------- input ---------- */
+  let keys=0,drag=false;const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  cv.onpointerdown=e=>{if(mode!=='play')return;drag=true;try{cv.setPointerCapture(e.pointerId)}catch(z){}const[px,py]=at(e),b=balls.filter(b=>!b.to&&Math.hypot(b.x-px,b.y-py)<44)[0];if(b){b.to=1;lamb.to=lerp(lamb.x,px,.5)}else lamb.to=px};
+  cv.onpointermove=e=>{if(mode==='play'&&(drag||e.pointerType==='mouse'))lamb.to=at(e)[0]};cv.onpointerup=cv.onpointercancel=()=>{drag=false};
+  const kd=e=>{if(mode==='play'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){keys=e.key==='ArrowLeft'?-1:1;e.preventDefault()}},ku=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')keys=0};
+  addEventListener('keydown',kd);addEventListener('keyup',ku);
+
+  /* ---------- clock ---------- */
+  let raf=0;
+  function tick(dt){
+    now+=dt;step(dt);if(quiet&&mode==='play'&&rows.length<ROWS){const c=ui.querySelector('.hud .b');if(c)c.textContent=mmss(now-began)}
+    if(mode==='hold'&&holding){
+      prog=Math.min(ans?1:.97,prog+dt/4.6);const n=Math.min(T2.length,Math.floor(prog*T2.length*1.02)+1);while(played<n){note(T2[played],0,.55);played++}
+      if(prog>=1&&ans){holding=false;reveal()}
+    }
+  }
+  function loop(ms){if(dead)return;const dt=Math.min(.05,(ms-(t0||ms))/1000);t0=ms;tick(dt);draw();raf=requestAnimationFrame(loop)}
+  const ro=new ResizeObserver(size);ro.observe(root);size();intro();raf=requestAnimationFrame(loop);
+  return{
+    stop(){dead=true;cancelAnimationFrame(raf);ro.disconnect();removeEventListener('keydown',kd);removeEventListener('keyup',ku);if(ac)ac.close().catch(()=>{});el.innerHTML=''},
+    skip(){if(mode==='intro'){wake();play()}if(mode==='play'){rows=[];for(let i=0;i<ROWS;i++)rows.push(quiet?MIX[i%4]:i%2?BLUE:PINK);cnt.girl=cnt.boy=EACH;balls=[];took=34;quiet?toDone():toHold()}},
+    state:()=>({mode,n:rows.length,cnt:{...cnt},lamb:lamb.x,prog,ans,balls:balls.map(b=>({x:b.x,y:b.y,k:b.k}))})
+  };
+}
 let due=null,view=0,kicks=0;
 
 const PK='bloom';
@@ -218,7 +527,7 @@ function main(){
   if(view===null)view=Math.max(2,wk);
   const dueTxt=due.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   const C=2*Math.PI*112;
-  app.innerHTML=`<div class="pg on" id="pg-j"><h1 class="gr">Hello, mama 💗</h1>
+  app.innerHTML=`<div class="pg on" id="pg-j"><h1 class="gr">Hello, mama 💗</h1><div id="gift"></div>
   <section class="hero">
   <div class="hrow"><div><div class="wk" id="wk"></div><div class="sub" id="sub"></div></div><span class="pill" id="pill"></span></div>
   <div id="celeb"></div>
@@ -242,6 +551,8 @@ function main(){
   <div class="ph"><h2 class="sec">Family</h2><button class="btn sm" id="iopen">+ Invite</button></div><p class="soft small" id="ihint" style="margin:-4px 0 10px"></p><div id="ilist"></div>
   <div class="card" id="syncc" style="margin-top:14px"><h2>Sharing</h2><p class="soft small" id="syncst"></p><div class="acts" style="display:flex" id="syncb"></div></div>
   <div class="card" id="ncard" style="margin-top:14px"><h2>Notifications</h2><p class="soft small" id="nst"></p><div id="nopts" style="display:none"><label class="ck"><input type="checkbox" id="nw">When a new week unlocks</label><label class="ck"><input type="checkbox" id="na">The evening before an appointment</label></div><div class="acts" style="display:flex" id="nb"></div></div>
+  <div class="card" id="gcard" style="margin-top:14px;display:none"><h2>Boy or girl?</h2><p class="soft small" id="gst"></p><div class="acts" style="display:flex" id="gb"></div></div>
+  <div class="sheet" id="s-g" role="dialog" aria-modal="true" aria-labelledby="s-g-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-g-t">Boy or girl?</h2><button class="link" data-close>Close</button></div><p style="margin-top:12px">Pick the answer. It stays hidden on the server, and nobody sees it until they play the game.</p><div class="gpick"><button class="g" data-gs="girl" aria-pressed="false">Girl</button><button class="b" data-gs="boy" aria-pressed="false">Boy</button></div><p class="err" id="gerr"></p><div class="arow"><button class="btn" id="gsave">Save it</button></div></div></div>
   <div class="ph"><h2 class="sec">Care team</h2><button class="btn sm" id="popen">+ Add</button></div><div id="plist"></div>
   <div class="ph"><h2 class="sec">Clinics</h2><button class="btn sm" id="copen">+ Add</button></div><div id="clist"></div>
   <div class="sheet" id="s-i" role="dialog" aria-modal="true" aria-labelledby="s-i-t"><div class="sh-bg" data-close></div><div class="sh-box"><div class="sh-h"><h2 id="s-i-t">Invite someone</h2><button class="link" data-close>Close</button></div><div id="iform"><label class="fl" for="in">Name</label><input type="text" id="in" placeholder="e.g. Grandma Sue"><label class="fl" for="ir">Who are they?</label><select id="ir"></select><p class="soft small" style="margin-top:14px"><b>Baby development is always shared.</b> Choose anything extra:</p><label class="ck"><input type="checkbox" id="ia">Upcoming appointments</label><label class="ck"><input type="checkbox" id="it">Care team (names and roles)</label><label class="ck"><input type="checkbox" id="ic">Clinics and addresses</label><p class="soft small">Phone numbers are never shared.</p><div class="arow"><button class="btn" id="iadd">Create link</button></div></div>
@@ -298,7 +609,7 @@ function main(){
   const go=(t,dir)=>{if(dir===undefined)dir=Math.sign(TO.indexOf(t)-TO.indexOf(curT));curT=t;document.querySelectorAll('.pg').forEach(p=>{const on=p.id==='pg-'+t;p.classList.toggle('on',on);p.classList.remove('fl','fr');if(on&&dir)p.classList.add(dir>0?'fr':'fl')});tabs.forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0)};
   tabs.forEach(b=>b.onclick=()=>go(b.dataset.t));$('#next').onclick=e=>{if(!e.target.closest('a'))go('a')};$('#ticon').innerHTML=baby(cw,'t');
   window.__bloomGo=d=>{const i=TO.indexOf(curT)+d;if(i>=0&&i<TO.length)go(TO[i],d)};
-  if(!window.__bloomSw){window.__bloomSw=1;let sx=0,sy=0,sk=false;document.addEventListener('touchstart',e=>{sk=!!e.target.closest('.stage,input,select,textarea,.sheet,.chips,.tabs');sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});document.addEventListener('touchend',e=>{if(sk||!window.__bloomGo||!document.querySelector('.pg'))return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;window.__bloomGo(dx<0?1:-1)})}
+  if(!window.__bloomSw){window.__bloomSw=1;let sx=0,sy=0,sk=false;document.addEventListener('touchstart',e=>{sk=!!e.target.closest('.stage,input,select,textarea,.sheet,.chips,.tabs,#rvbox');sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});document.addEventListener('touchend',e=>{if(sk||!window.__bloomGo||!document.querySelector('.pg'))return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;window.__bloomGo(dx<0?1:-1)})}
   $('#chg').onclick=()=>{setup('',true)};
 
   if(wk<24)$('#kcard').style.display='none';
@@ -333,7 +644,7 @@ function main(){
   const openSh=id=>$('#'+id).classList.add('show'),closeSh=id=>$('#'+id).classList.remove('show');
   let edP=null,edC=null,A=[],ed=null;try{A=JSON.parse(store.get('bloom-appts')||'[]')}catch(e){}
   const save=()=>{store.set('bloom-appts',JSON.stringify(A));syncSoon()};
-  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>({'s-a':reset,'s-p':rstP,'s-c':rstC,'s-i':rstI,'s-j':()=>closeSh('s-j')})[b.closest('.sheet').id]());
+  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>({'s-a':reset,'s-p':rstP,'s-c':rstC,'s-i':rstI,'s-g':rstG,'s-j':()=>closeSh('s-j')})[b.closest('.sheet').id]());
   ['plist','clist','alist','ilist'].forEach(id=>{const el=$('#'+id),tg=e=>{const r=e.target.closest('.ai');if(!r||e.target.closest('a,button'))return;r.classList.toggle('open');r.setAttribute('aria-expanded',r.classList.contains('open'))};el.addEventListener('click',tg);el.addEventListener('keydown',e=>{if(e.target.closest('a,button')||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();tg(e)})});
   $('#pr').innerHTML=ROLES.map(r=>'<option>'+r+'</option>').join('');
   const sg=ivf?[ROLES[0],ROLES[1]]:[ROLES[1],ROLES[2]];
@@ -373,7 +684,7 @@ function main(){
   [['OB checkup',0],['Anatomy scan',20],['Glucose test',26],['Group B strep test',36]].forEach(([t,w])=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{$('#at').value=t;if(w){const x=new Date(due);x.setDate(x.getDate()-(280-7*w));$('#ad').value=iso(x)}$('#ad').focus()};$('#chips').appendChild(b)});
   $('#aadd').onclick=()=>{const n=$('#at').value.trim(),d=$('#ad').value;if(!n){$('#at').focus();return}if(!d){$('#ad').focus();return}const o={n:n.slice(0,60),d,t:$('#atm').value,p:$('#ap').value,c:$('#ac').value};if(ed)Object.assign(A.find(x=>x.id===ed),o,{u:Date.now()});else A.push(Object.assign({id:Date.now(),u:Date.now()},o));save();reset();rA()};
   rT();rA();
-  let hh=null,INV=[],syncT=null,syncing=false;
+  let hh=null,INV=[],syncT=null,syncing=false,GM=null,gp='';
   const API=(window.BLOOM_API||'').replace(/\/$/,'');
   try{hh=JSON.parse(store.get(PK+'-hh')||'null')}catch(e){}
   try{INV=JSON.parse(store.get(PK+'-inv')||'[]')}catch(e){}
@@ -399,7 +710,7 @@ function main(){
     }catch(e){console.error('Bloom sync',e);setSt('Couldn’t sync: '+(e&&e.message?e.message:String(e)))}
     finally{syncing=false}
     if(reload){due=parse(store.get(PK+'-due'));view=null;main();return}
-    rT();rA();rI();
+    rT();rA();rI();loadG();
   }
   const copyTxt=t=>{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).catch(()=>prompt('Copy this:',t));prompt('Copy this:',t)};
   function rS(){
@@ -414,14 +725,14 @@ function main(){
   async function startSync(){
     try{setSt('Starting…');if(!(+store.get(PK+'-metau')))store.set(PK+'-metau',Date.now());
       const r=await fetch(API+'/h',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data:snap()})});if(!r.ok)throw new Error('the server answered '+r.status+' '+(await r.text()).slice(0,80));
-      const j=await r.json();hh={hid:j.hid,ek:j.ek};store.set(PK+'-hh',JSON.stringify(hh));rS();setSt('Sharing is on. Tap “Send partner code” to connect your partner’s phone.')}
+      const j=await r.json();hh={hid:j.hid,ek:j.ek};store.set(PK+'-hh',JSON.stringify(hh));rS();loadG();setSt('Sharing is on. Tap “Send partner code” to connect your partner’s phone.')}
     catch(e){console.error('Bloom sync',e);setSt('Couldn’t start syncing. Details: '+(e&&e.message?e.message:String(e))+' (talking to '+API+')')}
   }
   function shareCode(){const code='BLOOM1.'+hh.hid+'.'+hh.ek;if(navigator.share)navigator.share({text:code}).catch(()=>{});else{copyTxt(code);setSt('Pairing code copied.')}}
   async function stopSync(){
     if(!confirm('Turn off sharing and delete the shared copy from the server? Your data stays on this phone, and family links stop working.'))return;
     try{await fetch(API+'/h/'+hh.hid,{method:'DELETE',headers:{'x-ek':hh.ek}})}catch(e){}
-    hh=null;INV=[];store.set(PK+'-hh','');store.set(PK+'-inv','[]');rS();rI();setSt('Sharing is off.');
+    hh=null;INV=[];GM=null;store.set(PK+'-hh','');store.set(PK+'-inv','[]');rS();rI();rG();setSt('Sharing is off.');
   }
   $('#jadd').onclick=()=>{const m=$('#jc').value.trim().match(/^BLOOM1\.([\w-]+)\.([\w-]+)$/);if(!m){$('#jerr').textContent='That code doesn’t look right.';return}hh={hid:m[1],ek:m[2]};store.set(PK+'-hh',JSON.stringify(hh));store.set(PK+'-metau',0);closeSh('s-j');rS();sync()};
   const FR=['Grandparent','Aunt or uncle','Friend','Other family'],fam=()=>location.origin+location.pathname.replace(/\/(mom|dad)\/(index\.html)?$/,'/family/');
@@ -434,10 +745,11 @@ function main(){
   function rstI(){edI=null;$('#in').value='';setv($('#ir'),FR[0]);['ia','it','ic'].forEach(x=>$('#'+x).checked=false);$('#iadd').textContent='Create link';$('#s-i-t').textContent='Invite someone';$('#iform').style.display='';$('#ires').style.display='none';closeSh('s-i')}
   function rI(){
     const L=live(INV);
-    $('#ilist').innerHTML=L.length?L.map(i=>`<div class="ai" tabindex="0" role="button" aria-expanded="false"><div class="av" style="background:${COL[(FR.indexOf(i.role)+1)%COL.length]}">${esc(ini(i.name))}</div><div class="ac"><b>${esc(i.name)}</b><span class="soft small">${esc(i.role)}</span><span class="soft small">Sees: ${shSum(i)}</span><div class="acts"><button class="ab2 cal" data-ic="${i.id}">${I.copy}Copy link</button>${navigator.share?`<button class="ab2" data-is="${i.id}">Share</button>`:''}<button class="ab2" data-ie="${i.id}">${I.edit}Edit</button><button class="ab2 del" data-ix="${i.id}" aria-label="Remove ${esc(i.name)}">${I.del}Remove</button></div></div><i class="chev">›</i></div>`).join(''):'<p class="soft small">No one invited yet.</p>';
+    $('#ilist').innerHTML=L.length?L.map(i=>`<div class="ai" tabindex="0" role="button" aria-expanded="false"><div class="av" style="background:${COL[(FR.indexOf(i.role)+1)%COL.length]}">${esc(ini(i.name))}</div><div class="ac"><b>${esc(i.name)}</b><span class="soft small">${esc(i.role)}</span><span class="soft small">Sees: ${shSum(i)}</span>${gLine(i)}<div class="acts">${gSend(i)}<button class="ab2 cal" data-ic="${i.id}">${I.copy}Copy link</button>${navigator.share?`<button class="ab2" data-is="${i.id}">Share</button>`:''}<button class="ab2" data-ie="${i.id}">${I.edit}Edit</button><button class="ab2 del" data-ix="${i.id}" aria-label="Remove ${esc(i.name)}">${I.del}Remove</button></div></div><i class="chev">›</i></div>`).join(''):'<p class="soft small">No one invited yet.</p>';
     const g=id=>INV.find(x=>x.id===+id);
+    $('#ilist').querySelectorAll('[data-ig]').forEach(b=>b.onclick=()=>sendG([b.dataset.ig]));
     $('#ilist').querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{copyTxt(fam()+'?t='+g(b.dataset.ic).tok);b.lastChild.textContent='Copied'});
-    $('#ilist').querySelectorAll('[data-is]').forEach(b=>b.onclick=()=>navigator.share({title:'Bloom',text:'Follow our baby’s journey. When it opens, tap Share, then Add to Home Screen to keep it handy.',url:fam()+'?t='+g(b.dataset.is).tok}).catch(()=>{}));
+    $('#ilist').querySelectorAll('[data-is]').forEach(b=>b.onclick=()=>navigator.share({title:'Bloom',text:gWait(b.dataset.is)?'There’s a little game in our baby app now. See if you can finish the blanket!':'Follow our baby’s journey. When it opens, tap Share, then Add to Home Screen to keep it handy.',url:fam()+'?t='+g(b.dataset.is).tok}).catch(()=>{}));
     $('#ilist').querySelectorAll('[data-ie]').forEach(b=>b.onclick=()=>{const i=g(b.dataset.ie);edI=i.id;$('#in').value=i.name;setv($('#ir'),i.role);$('#ia').checked=!!(i.sh&&i.sh.a);$('#it').checked=!!(i.sh&&i.sh.t);$('#ic').checked=!!(i.sh&&i.sh.c);$('#iadd').textContent='Save changes';$('#s-i-t').textContent='Edit invite';openSh('s-i')});
     $('#ilist').querySelectorAll('[data-ix]').forEach(b=>b.onclick=()=>{if(!confirm('Remove this person? Their link will stop working.'))return;const i=g(b.dataset.ix);i.del=true;i.tok='';i.u=Date.now();saveI();rI();sync()});
     rN();
@@ -502,7 +814,39 @@ function main(){
       if(NP.on&&Notification.permission==='granted'){const sub=await r.pushManager.getSubscription();if(sub){try{await putSub(sub)}catch(e){}}else{NP.on=0;saveNP();rP()}}
     }).catch(()=>{});
   }
-  rS();rI();rN();sync();window.__bloomSync=sync;
+  // ---- Boy or girl: the reveal game. The answer stays on the server and is never part of the synced data. ----
+  const THEM=ROLE==='dad'?'mom':'dad',SHE=ROLE==='dad'?'She':'He',HER=ROLE==='dad'?'her':'him';
+  async function gapi(path,method,b){const r=await fetch(API+'/g/'+hh.hid+path,{method:method||'GET',headers:{'x-ek':hh.ek,'content-type':'application/json'},body:b?JSON.stringify(Object.assign({role:ROLE},b)):undefined});if(!r.ok)throw Object.assign(new Error('the server answered '+r.status),{status:r.status});return r.json()}
+  async function loadG(){if(!API||!hh){GM=null;rG();return}try{GM=await gapi('')}catch(e){}rG();rI()}
+  const act=async(fn,msg)=>{try{const r=await fn();if(r&&'set' in r)GM=r;rG(typeof msg==='function'?msg(r):msg);rI()}catch(e){console.error('Bloom game',e);rG('That didn’t work: '+errTxt(e)+'. Check your connection and try again.')}};
+  const playG=()=>openReveal({who:ROLE,answer:async guess=>(await gapi('/answer','POST',{guess})).sex},loadG);
+  const sendG=ids=>act(()=>gapi('/send','POST',{ids}),'Sent. It’s on their page now, and it only says “a little game.” Text them so they open it.');
+  const gOf=i=>GM&&GM.guests&&GM.guests[i.id],gWait=id=>{const x=GM&&GM.guests&&GM.guests[id];return !!(x&&!x.done)};
+  function gLine(i){const x=gOf(i);return x?`<span class="soft small">Game: ${x.done?'played'+(x.guess?', guessed '+x.guess:''):'sent, not played yet'}</span>`:''}
+  function gSend(i){return GM&&GM.done&&!gOf(i)?`<button class="ab2 cal" data-ig="${i.id}">Send the game</button>`:''}
+  function rstG(){gp='';$('#gerr').textContent='';$('#gsave').textContent='Save it';document.querySelectorAll('[data-gs]').forEach(b=>b.setAttribute('aria-pressed','false'));closeSh('s-g')}
+  function rG(msg){
+    const c=$('#gcard'),b=$('#gb'),gift=$('#gift'),st=t=>{$('#gst').textContent=msg||t};if(!c)return;b.innerHTML='';gift.innerHTML='';
+    const mk=(t,cls,fn)=>{const x=document.createElement('button');x.className='ab2'+(cls?' '+cls:'');x.textContent=t;x.onclick=fn;b.appendChild(x)};
+    const mine=GM&&GM.set&&GM.by===ROLE,over=()=>{if(confirm(GM.done?'Start over? The answer, the guesses and every game you’ve sent will be cleared.':'Clear the answer and start over?'))act(()=>gapi('','DELETE').then(()=>({set:0})))};
+    // For now only dad's app can set the game up, so mom's app gives no sign that he's making one.
+    c.style.display=!GM||(!GM.set&&ROLE==='mom')||(GM.set&&!mine&&!GM.done)?'none':'';
+    if(!GM)return;
+    if(GM.set&&!mine&&!GM.done){if(GM.sent){gift.innerHTML='<div class="gift"><h2>You have a surprise</h2><p>Somebody who loves you made you a little game.</p><button class="btn" id="gplay">Open it</button></div>';$('#gplay').onclick=playG}return}
+    if(!GM.set){st('When you find out, turn the news into a little game. '+(ROLE==='dad'?'Mom':'Dad')+' plays first. Then you choose when each person in the family gets it.');mk('Set it up','cal',()=>{rstG();openSh('s-g')});return}
+    if(GM.done){
+      const left=live(INV).filter(i=>!gOf(i));
+      st('It’s a '+GM.sex+'!'+(GM.guess?(mine?' '+SHE+' guessed ':' You guessed ')+GM.guess+'.':'')+(live(INV).length?left.length?' Send the game to everyone, or open a person under Family to send it just to them.':' Everyone in the family has the game.':' Invite family above, then send them the game.'));
+      if(left.length)mk(left.length===1?'Send to '+left[0].name:'Send to all '+left.length,'cal',()=>{if(confirm('Send the game to '+(left.length===1?left[0].name:'everyone you’ve invited')+'?'))sendG(left.map(i=>String(i.id)))});
+      mk('Play it again','',playG);if(mine)mk('Start over','del',over);return}
+    if(GM.sent){st('Sent. Waiting for '+HER+' to play.');mk('Take it back','',()=>act(()=>gapi('/unsend','POST',{who:'partner'})));mk('Try the game','',playG);return}
+    st('Saved and hidden. Nothing here gives it away, and '+THEM+'’s phone can’t see it.');
+    mk('Send it to '+THEM,'cal',()=>{if(confirm('Send the game to '+THEM+' now?'))act(()=>gapi('/send','POST',{who:'partner'}),r=>r.push?'Sent. '+SHE+' just got a notification.':'Sent. '+SHE+' has no notifications turned on, so tell '+HER+' to open the app.')});
+    mk('Try the game','',playG);mk((ROLE==='dad'?'Mom':'Dad')+' already knows','',()=>{if(confirm('Skip '+HER+' and go straight to sending the game to family?'))act(()=>gapi('/send','POST',{who:'partner',known:1}))});mk('Start over','del',over);
+  }
+  document.querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{gp=b.dataset.gs;document.querySelectorAll('[data-gs]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#gsave').textContent='Yes, it’s a '+gp;$('#gerr').textContent=''});
+  $('#gsave').onclick=async()=>{if(!gp){$('#gerr').textContent='Pick boy or girl first.';return}try{GM=await gapi('','PUT',{sex:gp});rstG();rG();rI()}catch(e){$('#gerr').textContent=e.status===409?'This is already set on the other phone.':'Couldn’t save it: '+errTxt(e)}};
+  rS();rI();rN();rG();sync();window.__bloomSync=sync;
   if(!window.__bloomVisL){window.__bloomVisL=1;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.__bloomSync)window.__bloomSync()})}
 
 

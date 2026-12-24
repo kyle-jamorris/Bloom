@@ -33,7 +33,7 @@ test('swipe works anywhere on screen, but not on the fruit scene',()=>{
   p.q('[data-t=j]').click();assert.equal(swipe(p,-120,p.q('.stage')),'pg-j');
 });
 test('More tab order and the share nudge',()=>{
-  const p=mom({api:true,env:{BLOOM:{}}});assert.deepEqual(p.qa('#pg-m > .ph h2, #pg-m > .card > h2').map(x=>x.textContent),['Family','Sharing','Notifications','Care team','Clinics']);
+  const p=mom({api:true,env:{BLOOM:{}}});assert.deepEqual(p.qa('#pg-m > .ph h2, #pg-m > .card > h2').map(x=>x.textContent),['Family','Sharing','Notifications','Boy or girl?','Care team','Clinics']);
   assert.ok(p.q('#nudge .nudge'));p.q('#nno').click();assert.ok(!p.q('#nudge .nudge'));
 });
 test('setup screen previews the due date for an IVF transfer and saves it',()=>{

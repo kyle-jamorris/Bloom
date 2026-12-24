@@ -17,7 +17,7 @@ Run these from this `source` folder.
 ```
 npm install        # once: installs the test tools
 node build.mjs     # builds the site into ./dist
-npm test           # runs 45 automated checks against a fresh build
+npm test           # runs the automated checks against a fresh build
 npm run site       # builds, then copies the result over the live pages one folder up
 ```
 
@@ -73,6 +73,13 @@ build.mjs                 Builds everything
 - The server needs an hourly **Cron Trigger** (`0 * * * *`) on the Worker. It creates its own notification keys on first use and stores them in KV under `cfg:vapid`. Deleting that key breaks every phone's subscription until each turns notifications off and on again.
 - Wording for the weekly notice lives in `weekMsg` in `worker/bloom-worker.src.js`; the fruit names and milestones come from `src/data` automatically.
 - Deploy order matters: update the Worker first, then the site. The new app asks the server for `/k` and `/n/…`, which the old Worker doesn't have.
+
+## The little game (boy or girl)
+
+- `src/shared/reveal.js` and `reveal.css` are the game. Mom and dad get a version with a guess. Friends get an undercover version that says nothing about a boy or a girl until the blanket turns over.
+- The answer lives only on the server (`g:<household>`), never in the synced data, and is sent only when someone finishes a game that was sent to them. Family can't be sent the game until the other parent has played.
+- Set it up in dad's app under More > Boy or girl? Mom's app shows nothing until it's sent to her.
+- Never put the real answer in this repo.
 
 ## Important: don't rename these
 

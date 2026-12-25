@@ -56,7 +56,7 @@ function main(){
   const C=2*Math.PI*112;
   // These sheets sit outside the tabs, because they open from more than one of them.
   const sheets=!rest?sheet('s-q',REST.ask,'',REST.yes,REST.no):`${sheet('s-l',LOSS.sorry,lines(LOSS.nothing,LOSS.noRight,LOSS.own)+(LOSS.verseLink&&LOSS.verse?`<details class="add"><summary>${LOSS.verseLink}</summary>${lines(LOSS.verse,LOSS.verseWhy)}</details>`:'')+`<h3>${LOSS.people}</h3>`+list(LOSS.person)+lines(LOSS.crisis,LOSS.private))}
-    ${sheet('s-w',LOSS.callTitle,lines(LOSS.emergency,LOSS.pregnant,LOSS.callLead)+list(LOSS.sign)+lines(LOSS.mood,LOSS.tell,LOSS.unsure))}
+    ${sheet('s-w',LOSS.callTitle,lines(LOSS.emergency,LOSS.pregnant)+(LOSS.sign.length?lines(LOSS.callLead)+list(LOSS.sign):lines(LOSS.cdcLead)+`<div class="acts" style="display:flex"><a class="ab2 cal" href="https://www.cdc.gov/hearher/maternal-warning-signs/index.html" target="_blank" rel="noopener">${LOSS.cdcLink}</a></div>`)+lines(LOSS.mood,LOSS.tell,LOSS.unsure))}
     ${sheet('s-q',REST.backAsk,'',REST.backYes,REST.backNo)}`;
   app.innerHTML=`<div class="pg on" id="pg-j">${rest?`<h1 class="gr">${REST.title}</h1><div class="card quiet"><p id="qst"></p>${mine?lines(REST.nothing):lines(REST.other,REST.checkIn)}</div>
   <div class="qlinks"><button class="ab2" data-q="s-l">${LOSS.lossLink}</button><button class="ab2" data-q="s-w">${LOSS.callTitle}</button><button class="ab2" data-q="s-q">${REST.back}</button></div>`:!scene?`<h1 class="gr">${REST.lateTitle}</h1><div id="gift"></div><div id="next"></div><div class="card"><p>${REST.late}</p></div><button class="link" id="lookb">${REST.lookBack}</button>`:`<div id="gift"></div>

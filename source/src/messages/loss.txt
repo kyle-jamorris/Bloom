@@ -1,6 +1,6 @@
 # AWAITING APPROVAL. DO NOT INVITE A FAMILY UNTIL ALL THREE HAVE SAID YES: the founder, a pastor and a nurse or midwife.
 # The nurse approves every line under "When to call". The pastor approves the first page, and above all the verse.
-# A bereaved parent should read the first page too. If the nurse hasn't approved the medical list in time, take it out and link to CDC's page instead.
+# A bereaved parent should read the first page too. The nurse hasn't approved the medical list yet, so for now the page links to the CDC's.
 #
 # These are the two short pages reached from the pause screen. Nothing opens them by itself, and nothing records that they were opened.
 # Format: name | text. Change the text freely. Names ending in .mom or .dad show on that phone only.
@@ -32,15 +32,19 @@ callTitle.dad | When to call her provider
 emergency | Call 911 for chest pain, trouble breathing, fainting, or bleeding you can’t slow. In early pregnancy, also get emergency help for severe belly or shoulder pain.
 # Someone may pause while still pregnant, and pausing hides the kick counter and its warning, so this line must stay.
 pregnant | Still pregnant? Call right away for any bleeding, leaking fluid, or if the baby moves less.
+cdcLead.mom | For anything else, call your doctor, midwife or clinic. The CDC lists the warning signs that need care right away, during pregnancy and in the year after.
+cdcLead.dad | For anything else, call her doctor, midwife or clinic. The CDC lists the warning signs that need care right away, during pregnancy and in the year after.
+cdcLink | See the CDC’s warning signs
 callLead.mom | Call your doctor, midwife or clinic right away for any of these:
 callLead.dad | Call her doctor, midwife or clinic right away for any of these:
-sign | Bleeding that soaks a pad in an hour, or large clots
-sign | A fever of 100.4°F (38°C) or higher, or chills
-sign | Strong belly pain that doesn’t ease
-sign | Discharge that smells bad
-sign | Dizziness that doesn’t go away
-sign | A headache that won’t quit, or changes in eyesight
-sign | Swelling, redness or pain in a leg or arm
+# Until the nurse approves our own list, the page links to the CDC's instead. To use ours, take the # off these seven lines.
+# sign | Bleeding that soaks a pad in an hour, or large clots
+# sign | A fever of 100.4°F (38°C) or higher, or chills
+# sign | Strong belly pain that doesn’t ease
+# sign | Discharge that smells bad
+# sign | Dizziness that doesn’t go away
+# sign | A headache that won’t quit, or changes in eyesight
+# sign | Swelling, redness or pain in a leg or arm
 mood.mom | You can also call about how you’re feeling.
 mood.dad | You can also call about how she’s feeling, or how you are.
 tell.mom | Tell them how many weeks you are, or when the pregnancy ended.

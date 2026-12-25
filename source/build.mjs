@@ -33,7 +33,7 @@ const REST=need(Object.fromEntries(rows('messages/paused.txt')),'paused.txt',['l
 const restJs=(...ks)=>`const REST=${J(ks.length?Object.fromEntries(ks.map(k=>[k,REST[k]])):REST)};\n`;
 // The two pages about loss. Lines ending in .mom or .dad go to that page only, and "person" and "sign" lines make lists.
 function lossJs(who){const o={person:[],sign:[]};for(const[k,t]of rows('messages/loss.txt')){const[n,w]=k.split('.');if(w&&w!==who)continue;if(Array.isArray(o[n]))o[n].push(t);else o[n]=t}
-  return `const LOSS=${J(need(o,'loss.txt',['lossLink','sorry','nothing','noRight','own','people','person','crisis','private','callTitle','emergency','pregnant','callLead','sign','mood','tell','unsure']))};\n`}
+  return `const LOSS=${J(need(o,'loss.txt',['lossLink','sorry','nothing','noRight','own','people','person','crisis','private','callTitle','emergency','pregnant','callLead','cdcLead','cdcLink','mood','tell','unsure']))};\n`}
 const theme=(css,t)=>sub(css,Object.fromEntries(Object.entries(t).map(([k,v])=>['T_'+k,v])));
 const write=(rel,data)=>{const p=path.join(OUT,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data)};
 const copy=(from,rel)=>{const p=path.join(OUT,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.copyFileSync(SRC(from),p)};

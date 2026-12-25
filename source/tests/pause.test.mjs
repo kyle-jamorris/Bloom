@@ -44,7 +44,7 @@ test('two short pages open from the pause screen, on either tab, worded for each
     l.querySelector('.link[data-close]').click();assert.ok(!l.classList.contains('show'));
     p.q('[data-t=m]').click();p.q('#pg-m [data-q=s-w]').click();const c=p.q('#s-w');assert.ok(c.classList.contains('show'));assert.ok(!c.closest('.pg'),'not inside a tab that may be hidden');assert.equal(c.querySelector('h2').textContent,who==='mom'?'When to call your provider':'When to call her provider');
     const ps=[...c.querySelectorAll('p')].map(x=>x.textContent);assert.equal(ps[0],'Call 911 for chest pain, trouble breathing, fainting, or bleeding you can’t slow. In early pregnancy, also get emergency help for severe belly or shoulder pain.','emergencies come first');
-    assert.match(ps[1],/^Still pregnant\?.*any bleeding, leaking fluid, or if the baby moves less\.$/);const signs=[...c.querySelectorAll('li')].map(x=>x.textContent);assert.ok(signs.includes('Dizziness that doesn’t go away'));assert.ok(!signs.some(s=>/faint/i.test(s)));assert.equal(signs.length,7);
+    assert.match(ps[1],/^Still pregnant\?.*any bleeding, leaking fluid, or if the baby moves less\.$/);assert.equal(c.querySelectorAll('li').length,0,'our own list waits for the nurse');const cdc=c.querySelector('a[target=_blank]');assert.equal(cdc.href,'https://www.cdc.gov/hearher/maternal-warning-signs/index.html');assert.match(ps[2],who==='mom'?/call your doctor/:/call her doctor/);
     assert.equal(calls,0);assert.equal(JSON.stringify({...p.w.localStorage}),before);assert.equal(JSON.stringify([...env.BLOOM.m]),kv);assert.deepEqual(p.errs,[]);}
 });
 test('one tap quiets both parents and every family page; each parent then wakes only their own phone',async()=>{

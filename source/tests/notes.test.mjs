@@ -41,7 +41,7 @@ test('once per new week, from 9am where that phone is, in plain words with no na
 });
 test('no weekly notice says anything that could give news away, in any week',async()=>{
   const{env,put}=await make({now:'2026-12-01T12:00:00Z',due:dueFor('2026-12-02',3)}),s=await fakeSubscription();await put(A,s,'UTC');const titles=[];
-  for(let w=0;w<44;w++)for(const x of await runAt(env,+new Date('2026-12-02T09:00:00Z')+w*6048e5)){const m=s.decrypt(x.body);titles.push(m.title);assert.doesNotMatch(m.body+m.title,HINT);assert.match(m.body,/^Baby is about the size of an? [a-z ]+\. Tap to see what’s new\.$/)}
+  for(let w=0;w<44;w++)for(const x of await runAt(env,+new Date('2026-12-02T09:00:00Z')+w*6048e5)){const m=s.decrypt(x.body);titles.push(m.title);assert.doesNotMatch(m.body+m.title,HINT);assert.match(m.body,/^Baby is about the size of an? [A-Za-z ]+\. Tap to see what’s new\.$/)}
   assert.deepEqual(titles,Array.from({length:38},(_,i)=>`Week ${i+3} is here`),'weeks 3 to 40, once each, and nothing after');
 });
 test('someone new isn’t told about the week they’re already in, also after turning notices off and on',async()=>{
@@ -62,6 +62,17 @@ test('phones that unsubscribed are cleaned up, and a hiccup is tried again only 
   let n=0;for(let i=9;i<20;i++)n+=(await runAt(env,`2026-12-09T${String(i).padStart(2,'0')}:00:00-07:00`,u=>u===c.endpoint?500:201)).filter(x=>x.url===c.endpoint).length;assert.equal(n,4,'then it gives up for the week, so it can’t use up the daily limits');
   assert.equal((await runAt(env,'2026-12-16T09:00:00-07:00')).length,2,'and starts fresh the next week');
 });
+test('while family pages are paused nothing is sent or saved up, and turning them back on is quiet until the next new week',async()=>{
+  const{env,put,save,subs}=await make(),s=await fakeSubscription(),n=await fakeSubscription();await put(A,s);
+  await save({rest:{p:5,m:0,d:0,f:0}});for(const t of ['2026-12-02T09:00:00-07:00','2026-12-09T09:00:00-07:00','2026-12-16T00:00:00-07:00'])assert.deepEqual(await runAt(env,t),[],t);
+  assert.deepEqual(await put(B,n),[403,{error:'not yet'}],'nobody can sign up on a resting page');assert.equal(subs().length,1);env.TEST_NOW=String(+new Date('2026-12-16T00:20:00-07:00'));
+  // both parents are back, but the family pages are still quiet
+  await save({rest:{p:5,m:5,d:5,f:0}});assert.deepEqual(await runAt(env,'2026-12-16T08:00:00-07:00'),[]);
+  await save({rest:{p:5,m:5,d:5,f:5}});for(const t of ['2026-12-16T09:00:00-07:00','2026-12-16T12:00:00-07:00','2026-12-20T12:00:00-07:00'])assert.deepEqual(await runAt(env,t),[],t);
+  const sent=await runAt(env,'2026-12-23T09:00:00-07:00');assert.equal(sent.length,1);assert.equal(s.decrypt(sent[0].body).title,'Week 15 is here');
+  assert.equal((await call(env,'DELETE','/v/'+A+'/push',{endpoint:s.endpoint}))[0],200);
+});
+test('turning notices off works while the pages are resting',async()=>{const{env,put,save,subs}=await make(),s=await fakeSubscription();await put(A,s);await save({rest:{p:5}});assert.equal((await call(env,'DELETE','/v/'+A+'/push',{endpoint:s.endpoint}))[0],200);assert.equal(subs().length,0)});
 test('from two weeks after the due date nothing more is sent',async()=>{
   const{env,put}=await make({due:'2026-12-02',now:'2026-11-20T12:00:00Z'}),s=await fakeSubscription();await put(A,s,'UTC');env.BLOOM.m.set([...env.BLOOM.m.keys()].find(k=>k.startsWith('f:')),env.BLOOM.m.get([...env.BLOOM.m.keys()].find(k=>k.startsWith('f:'))).replace('"lw":38','"lw":36'));
   assert.deepEqual(await runAt(env,'2026-12-16T09:00:00Z'),[],'even for a phone that missed some');assert.equal((await put(B,s))[0],403);
@@ -104,6 +115,11 @@ test('sending someone the game tells them, once the game is on their page, witho
   const m=a.decrypt(sent.find(x=>x.url===a.endpoint).body);assert.deepEqual(m,{title:'A little something for you',body:'Help the lamb knit a blanket. It takes about a minute.',tag:'game'});const{Authorization,...plain}=sent[0].headers;assert.doesNotMatch(JSON.stringify([m,plain]),HINT);
   assert.deepEqual((await view(env,A))[1].g,{done:0});assert.equal((await call(env,'POST','/g/'+'x'+'/tell',{ids:['1']},'k'))[0],404);
 });
+test('nobody is told about the game while family pages are quiet, or before the other parent has played',async()=>{
+  const{put,save,g}=await game(),a=await fakeSubscription();await put(A,a);await save({rest:{p:5,m:5,d:5,f:0}});assert.equal((await g('/send',{ids:['1']}))[0],200);let[r,sent]=await catching(()=>g('/tell',{ids:['1']}));assert.deepEqual([r[1],sent.length],[{told:0},0]);
+  await save({rest:{p:6,m:5,d:6,f:6}});[r,sent]=await catching(()=>g('/tell',{ids:['1']}));assert.deepEqual([r[0],sent.length],[404,0]);
+  const x=await make();await x.put(A,a);const g2=(p,b,m='POST')=>call(x.env,m,'/g/'+x.h.hid+p,{role:'dad',...b},x.h.ek);await g2('',{sex:'boy'},'PUT');[r,sent]=await catching(()=>g2('/tell',{ids:['1']}));assert.deepEqual([r[1],sent.length],[{told:0},0]);
+});
 test('a phone that unsubscribed isn’t counted, and is cleaned up',async()=>{const{put,g,subs}=await game(),a=await fakeSubscription(),b=await fakeSubscription();await put(A,a);await put(B,b);await g('/send',{ids:['1','2']});const[r]=await catching(()=>g('/tell',{ids:['1','2']}),u=>u===a.endpoint?410:201);assert.deepEqual(r[1],{told:1});assert.deepEqual(subs().map(x=>x.iid),['2'])});
 
 // ---- mom's and dad's app ----
@@ -124,6 +140,9 @@ test('the game is sent even when no notice can be, and the message stays true',a
 test('with an older server the game is sent as before, and nothing about notices shows',async()=>{
   const{env,app}=await parentSetup([1]),p=app({fetch:(u,i,real)=>/\/tell$/.test(u)||/\/n\/[\w-]+$/.test(u)&&!(i&&i.method)?Promise.resolve(new Response('{"error":"not found"}',{status:404})):real(u,i)});await tick(500);await click(p,p.q('[data-t=m]'));assert.doesNotMatch(p.q('#ilist').textContent,/Gets notices/);
   await click(p,'Send to all 4');assert.match(said(p),/Text them so they open it\.$/);assert.deepEqual((await view(env,A))[1].g,{done:0});assert.deepEqual(p.errs,[]);
+});
+test('while family pages are quiet, dad is told nobody got a notice',async()=>{
+  const{env,h,app}=await parentSetup([1]);await call(env,'PUT','/h/'+h.hid,{data:{...D,meta:{...D.meta,rest:{p:5,m:5,d:5,f:0}}}},h.ek);const p=app();await tick(600);const c=pushCatcher();try{await click(p,p.q('[data-ig="1"]'))}finally{c.restore()}assert.equal(c.sent.length,0);assert.equal(said(p),'It’s saved for their page. Family pages are quiet right now, so nobody got a notice.');await click(p,p.q('[data-t=m]'));assert.doesNotMatch(p.q('#ilist').textContent,/Gets notices/);
 });
 test('the family list shows who gets notices, asked for when More is opened and never during a sync',async()=>{
   const log=[],{app}=await parentSetup([1,3],log),p=app(),asks=()=>log.filter(x=>/^GET \/n\//.test(x)).length;await tick(500);await click(p,'Sync now');assert.equal(asks(),0,'syncing asks for nothing extra');assert.doesNotMatch(p.q('#ilist').textContent,/Gets notices/);
@@ -154,7 +173,7 @@ test('saying no is respected: no card, one line that says how to change it, and 
   const b=await famSetup({permission:'denied'}),q=b.page();await tick(300);assert.deepEqual(cards(q),[]);assert.equal(line(q),undefined);
 });
 test('an iPhone in Safari gets one card with the steps, never two about the Home Screen',async()=>{
-  const{page,ph,saved}=await famSetup({installed:false}),p=page({noPush:1});await tick(300);assert.deepEqual(cards(p),[TITLE]);assert.match(p.q('.nudge span').textContent,/^In Safari, tap Share .*choose “Add to Home Screen\.” Then open Bloom from there and tap “Turn on\.”$/);assert.equal(p.qa('.nudge button').length,1);assert.equal(ph.prompts,0);
+  const{page,ph,saved}=await famSetup({installed:false}),p=page({noPush:1});await tick(300);assert.deepEqual(cards(p),[TITLE]);assert.match(p.q('.nudge span').textContent,/^In Safari, tap Share .*choose “Add to Home Screen\.” Then open Knit Together from there and tap “Turn on\.”$/);assert.equal(p.qa('.nudge button').length,1);assert.equal(ph.prompts,0);
   await click(p,'Got it',20);assert.deepEqual(cards(p),[]);assert.equal(line(p),'You can get a note when there’s something new. Show me how');const q=page({noPush:1,saved:saved(p)});await tick(300);assert.deepEqual(cards(q),[],'and not the old card instead');await click(q,'Show me how',20);assert.deepEqual(cards(q),[TITLE]);
   const old=page({noPush:1,saved:{'bloomfam-nobanner':'1'}});await tick(300);assert.deepEqual(cards(old),[TITLE],'someone who put the old card away still hears that this is possible, once');
 });
@@ -164,6 +183,10 @@ test('an iPhone too old for notifications sees only the Home Screen card, and no
 });
 test('a Home Screen icon that can’t get notices says to remove it and add it again from the link',async()=>{const p=(await famSetup()).page({noPush:1});await tick(300);assert.deepEqual(cards(p),[TITLE]);assert.match(p.q('.nudge span').textContent,/Remove it from your Home Screen, open the link you were sent, and add it again/);await click(p,'Got it',20);assert.deepEqual(cards(p),[])});
 test('a browser that can’t do notifications shows nothing about them',async()=>{const p=(await famSetup({installed:false})).page({ua:'Mozilla/5.0 (X11; Linux x86_64)',noPush:1});await tick(300);assert.deepEqual(cards(p),[]);assert.equal(line(p),undefined);assert.equal(p.q('#gift').childNodes.length,0,'and leaves no gap')});
+test('a resting page never shows the card or the line, and tapping on one that began resting shows the resting page',async()=>{
+  const{env,h,page,subs}=await famSetup(),p=page();await tick(300);const rest=n=>call(env,'PUT','/h/'+h.hid,{data:{...D,meta:{...D.meta,rest:{p:5,m:0,d:0,f:n}}}},h.ek);await rest(0);await click(p,p.q('#non'));assert.match(p.q('#app').textContent,/^This page is resting\./);assert.equal(p.q('.nudge'),null);assert.equal(subs().length,0);
+  const q=page();await tick(300);assert.equal(q.q('.nudge'),null);assert.equal(q.q('.nline'),null);assert.deepEqual([...p.errs,...q.errs],[]);
+});
 test('with an older server the page is as it was: the Home Screen card and nothing about notices',async()=>{
   const strip=w=>{const real=w.fetch;w.fetch=async(u,i)=>{const r=await real(u,i),j=await r.json();delete j.n;return new Response(JSON.stringify(j),{status:r.status})}};
   const p=(await famSetup({installed:false})).page({noPush:1,pre:strip});await tick(300);assert.deepEqual(cards(p),['Keep this on your Home Screen']);assert.match(p.q('#inst').textContent,/at the bottom of Safari/);const q=(await famSetup()).page({pre:strip});await tick(300);assert.deepEqual(cards(q),[]);assert.equal(line(q),undefined);assert.equal(q.q('#wk').textContent,'Week 18');

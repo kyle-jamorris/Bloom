@@ -1,0 +1,52 @@
+# AWAITING APPROVAL. DO NOT INVITE A FAMILY UNTIL ALL THREE HAVE SAID YES: the founder, a pastor and a nurse or midwife.
+# The nurse approves every line under "When to call". The pastor approves the first page, and above all the verse.
+# A bereaved parent should read the first page too. The nurse hasn't approved the medical list yet, so for now the page links to the CDC's.
+#
+# These are the two short pages reached from the pause screen. Nothing opens them by itself, and nothing records that they were opened.
+# Format: name | text. Change the text freely. Names ending in .mom or .dad show on that phone only.
+# "person" and "sign" lines can be added, removed or moved. Phone numbers and mend.org become links by themselves.
+
+# ---- Page 1: If there's been a loss ----
+lossLink | If there’s been a loss
+sorry | We’re so sorry.
+nothing | There’s nothing you need to do here.
+noRight | There’s no right way to feel, and no timetable.
+own.mom | You don’t owe anyone an explanation.
+own.dad | This is your loss too.
+# The verse stays closed until someone taps the link. Delete these three lines to leave it out.
+verseLink | Read a short verse
+verse | “Jesus wept.” John 11:35, World English Bible
+verseWhy | His friend had died, and the people around him were crying too.
+people | People you can talk to
+person | Share Pregnancy & Infant Loss Support. For the death of a baby in pregnancy, at birth or in early infancy. Call 1-800-821-6819.
+person | Postpartum Support International. Free online groups for many kinds of loss, including one for dads. Call or text 1-800-944-4773.
+person | M.E.N.D. A Christian group for families after miscarriage, stillbirth or infant death. mend.org
+person | National Maternal Mental Health Hotline. Free, day or night, in English or Spanish. Call or text 1-833-852-6262.
+person | A pastor or priest you trust.
+crisis | If you’re thinking about harming yourself, call or text 988. If you’re in danger now, call 911.
+private | We don’t record that you opened this page.
+
+# ---- Page 2: When to call your provider ----
+callTitle.mom | When to call your provider
+callTitle.dad | When to call her provider
+emergency | Call 911 for chest pain, trouble breathing, fainting, or bleeding you can’t slow. In early pregnancy, also get emergency help for severe belly or shoulder pain.
+# Someone may pause while still pregnant, and pausing hides the kick counter and its warning, so this line must stay.
+pregnant | Still pregnant? Call right away for any bleeding, leaking fluid, or if the baby moves less.
+cdcLead.mom | For anything else, call your doctor, midwife or clinic. The CDC lists the warning signs that need care right away, during pregnancy and in the year after.
+cdcLead.dad | For anything else, call her doctor, midwife or clinic. The CDC lists the warning signs that need care right away, during pregnancy and in the year after.
+cdcLink | See the CDC’s warning signs
+callLead.mom | Call your doctor, midwife or clinic right away for any of these:
+callLead.dad | Call her doctor, midwife or clinic right away for any of these:
+# Until the nurse approves our own list, the page links to the CDC's instead. To use ours, take the # off these seven lines.
+# sign | Bleeding that soaks a pad in an hour, or large clots
+# sign | A fever of 100.4°F (38°C) or higher, or chills
+# sign | Strong belly pain that doesn’t ease
+# sign | Discharge that smells bad
+# sign | Dizziness that doesn’t go away
+# sign | A headache that won’t quit, or changes in eyesight
+# sign | Swelling, redness or pain in a leg or arm
+mood.mom | You can also call about how you’re feeling.
+mood.dad | You can also call about how she’s feeling, or how you are.
+tell.mom | Tell them how many weeks you are, or when the pregnancy ended.
+tell.dad | Tell them how many weeks she is, or when the pregnancy ended.
+unsure | This isn’t medical advice. If you’re unsure, call.

@@ -33,8 +33,11 @@ The build also regenerates `worker/bloom-worker.js` (the file you paste into Clo
 src/
   messages/      The "A quiet word" messages. One line per week:  week | message
                  mom.txt  dad.txt  grandparent.txt  friends.txt        <- edit these freely
+                 paused.txt   Every sentence about pausing the app, one per line:  name | text
+                 loss.txt     The two pages for families after a loss. Needs approval
   data/
-    weekly.txt       "What's happening" text + the practical tips for mom and dad
+    weekly.txt       "What's happening" text + the practical tips for mom and dad, one line per week
+    safety.txt       The "Good to know" safety notes. Mom and dad see them, family pages never do
     produce.txt      Fruit/veg comparison, length and weight per week
     milestones.txt   The milestone timeline
     icons.json       The drawn fruit icons (SVG) and their sizes
@@ -62,7 +65,10 @@ build.mjs                 Builds everything
 ## Common changes
 
 - **Reword or add messages:** edit the `.txt` files in `src/messages/`. Keep exactly one line per week from 2 to 40. The build stops with a clear error if a week is missing.
-- **Change fruit sizes or text:** `src/data/produce.txt` and `src/data/weekly.txt`.
+- **Change fruit sizes or text:** `src/data/produce.txt` and `src/data/weekly.txt`. Both need one line per week from 2 to 40. Lengths and weights may only go up, and the tests check that.
+- **How a fruit is named in a sentence:** the app and the notifications write "a" or "an" by themselves. If that sounds wrong, add the words that belong before the name as a last part of its line in `produce.txt`, as in `22 | romaine lettuce | 29 | 478 | a head of`.
+- **Safety notes:** `src/data/safety.txt`, one or two lines for a week, or none. A line the build can't read stops it, and the message shows which one. Have a nurse or midwife read any change.
+- **Full term** is week 39. The celebration is in `src/shared/journey.js` (search for "Full term").
 - **Change colors:** `src/roles/mom.json` or `dad.json`, under `theme`.
 - **Change the Worker address:** `src/assets/config.js`.
 - **Something that should change on mom *and* dad:** edit it once in `src/template/parent.js` or `src/shared/`. Only things that really differ between them live in `src/roles/`.
@@ -70,11 +76,12 @@ build.mjs                 Builds everything
 ## Notifications
 
 - Work on iPhone only in the **installed** Home Screen app (iOS 16.4+), and only after sharing is turned on, because the server sends them.
-- What's sent: a notice at or after 9am local time on the day a new week unlocks, and a reminder at or after 5pm the evening before an appointment. Each phone picks either or both in More > Notifications.
+- What's sent: a notice at or after 9am local time on the day a new week unlocks, and a reminder at or after 5pm the evening before an appointment. Each phone picks either or both in More > Notifications. A notice that can't be delivered within four hours is dropped.
 - The server needs an hourly **Cron Trigger** (`0 * * * *`) on the Worker. It creates its own notification keys on first use and stores them in KV under `cfg:vapid`. Deleting that key breaks every phone's subscription until each turns notifications off and on again.
 - Wording for the weekly notice lives in `weekMsg` in `worker/bloom-worker.src.js`; the fruit names and milestones come from `src/data` automatically.
 - Deploy order matters: update the Worker first, then the site. The new app asks the server for `/k` and `/n/…`, which the old Worker doesn't have.
-- **Family and friends** can turn on their own notices from their page: one per new week, and one when a parent sends them the game (`famMsg` and `GAME_MSG` in the Worker). Their phones are kept under `f:<household>`, apart from the parents'. Never add a `start_url` to the family manifest: the link carries the person's key, and Home Screen icons would lose it.
+- **Each week arrives in three parts.** Days 1-3 are the new week, days 4-5 highlight something growing (the first item for that week in `explore.json`), and days 6-7 highlight the quiet word. Nothing is locked; only the highlight under the picture changes. `partOf` in `lib.js` (page) and `partOn` in the Worker must agree. Mom and dad can get a notice for each part and switch each off; family gets the first only.
+- **Family and friends** can turn on their own notices from their page: one per new week, and one when a parent sends them the game (`famMsg` and `GAME_MSG` in the Worker). Their phones are kept under `f:<household>`, apart from the parents', and nothing goes out while family pages are paused. Never add a `start_url` to the family manifest: the link carries the person's key, and Home Screen icons would lose it.
 
 ## The little game (boy or girl)
 
@@ -82,6 +89,25 @@ build.mjs                 Builds everything
 - The answer lives only on the server (`g:<household>`), never in the synced data, and is sent only when someone finishes a game that was sent to them. Family can't be sent the game until the other parent has played.
 - Set it up in dad's app under More > Boy or girl? Mom's app shows nothing until it's sent to her.
 - Never put the real answer in this repo.
+
+## Pause the app
+
+- A small link under the due date in More. One tap quiets both parents' phones, their notices and every family page. It never asks why and tells no one. Nothing is deleted.
+- Coming back is separate. Each parent turns on only their own phone, and family pages have their own button under More > Family. Weekly notices stay off until that parent turns them on again.
+- While paused, appointments, care team, clinics and sharing keep working. A reminder goes out only for an appointment added or changed after the pause.
+- The pause screen links to two short pages, "If there's been a loss" and "When to call your provider."
+- **Wording:** `src/messages/paused.txt` for everything about pausing, `src/messages/loss.txt` for those two pages. **Neither is approved yet.** The top of each file says who has to say yes.
+- **How it's stored:** `rest` in the household's `meta`, and `<pk>-rest` on the phone: `p` is when the latest pause began, and `m`, `d` and `f` are the pause that mom, dad and family were turned back on from. Someone is quiet while `p` is newer than theirs. Merging keeps the larger number of each. Phones and servers that don't know the field leave it alone.
+- `quiet()` in `parent.js` and in the Worker is the only test for it. To hide or show something else while paused, look for `rest` and `quiet` there.
+- A parent's phone with sharing on stays covered until it has checked for a pause (four seconds at most), then falls back to what it last knew. Family pages never show a saved copy.
+- From two weeks past the due date the countdown ends by itself, and family links show the resting page.
+- Update the Worker before the site. With the old Worker a pause quiets only that phone, and the app says so.
+
+## Weekly totals (optional)
+
+- Off until the Worker has a secret called `COUNTS_KEY`. Then `https://<your Worker address>/counts?key=<the secret>` shows, week by week: households active, new households, family links created and family links opened, plus how many family links are active right now and how many households have one.
+- Totals only. There are no names, no IP addresses, no cookies, and nothing that says which family did what. `counts:<week>` holds four numbers. `seen:…` marks mean "already counted this week" and erase themselves when the week ends.
+- Weeks start on Monday, by UTC. Treat the numbers as close, not exact: two phones counted in the same second can throw a total off by one.
 
 ## Important: don't rename these
 

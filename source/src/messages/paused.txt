@@ -1,0 +1,72 @@
+# PAUSE THE APP: every sentence someone reads because the app is paused, on mom's, dad's and family pages.
+# The two pages for families who have had a loss are in loss.txt.
+#
+# TO APPROVE BEFORE THE PILOT: the founder, a pastor and a bereaved parent should approve this wording. Nobody has yet.
+#
+# Format: name | text. Change the text freely. Keep the names, because the app looks them up.
+# Never say or guess why the app is paused. People pause for different reasons, and the app doesn't know them.
+
+# The link under More, below the due date
+link | Pause the app
+# The sheet it opens, line by line
+ask | Pause the app?
+any | For any reason, for as long as you like. We won’t ask why.
+# If sharing is on, "both". If it's off, "alone".
+both | This quiets both parents’ apps and every family page.
+alone | Sharing is off, so this quiets only this phone. The other parent can pause theirs too.
+stops | Weekly pages and notices stop. So do reminders for appointments already on your list.
+# Only if someone in the family has a link
+links | Family links show a plain page. It doesn’t say why.
+silent | We don’t send a message to anyone.
+kept | Nothing is deleted. You can undo this.
+yes | Pause now
+no | Not now
+
+# The Journey tab while paused
+title | The app is paused
+status | Weekly pages and notices are off.
+statusFamily | Family pages are quiet.
+# Only for the first few hours, and only on a phone with notifications on
+inflight | A notice that was already on its way could still arrive today.
+nothing | There’s nothing you need to do here.
+# Instead of "nothing", on the phone that didn't start the pause
+other | One of you paused the app. It stays quiet on this phone until you turn it back on.
+checkIn | If this is a surprise, check in with each other.
+# Until the server confirms the pause, and then once it has
+offline | This phone is quiet. We couldn’t reach the server, so notices and family pages may still be on. We’ll try again each time the app is open.
+offlineDone | Everything is quiet now.
+
+# Turning one phone back on
+back | Turn my app back on
+backAsk | Turn your app back on?
+backOnly | This turns on only your app. The other parent’s app and the family pages stay as they are.
+backWeek | It opens at the current week.
+backNotices | Weekly notices stay off until you turn them on.
+backYes | Turn mine on
+backNo | Stay paused
+
+# Family links, under More
+familyState | Family pages are quiet. They say, “This page is resting.”
+familyOn | Turn family pages back on
+familyAsk | Everyone with a link will see the baby’s weekly page again. Turn it on?
+sees | Sees the resting page
+seesOn | Can see the weekly page
+inviteHint | Choose what else this person can see when family pages are on:
+
+# Appointments and notifications, while paused
+appts | Appointments you add from now on can still send you a reminder.
+
+# What family and friends see for any link that isn't in use: paused, removed, deleted, or two weeks past the due date
+restTitle | This page is resting.
+restBody | There’s nothing you need to do.
+restLink | If you were just sent this link, check that you copied all of it.
+# What they see with no signal. A saved page is never shown.
+noSignal | We can’t load this page right now.
+
+# On any page, if checking for a pause takes more than a second
+wait | One moment
+
+# Mom's and dad's Journey tab from two weeks after the due date, paused or not. It replaces the countdown and "Any moment now."
+lateTitle | The weekly pages have finished.
+late | We won’t send any more weekly notices. Appointments and your care team are still here.
+lookBack | Look back

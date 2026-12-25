@@ -13,7 +13,7 @@ function installBanner(){if(!onIOS||installed||noteState()==='add'||store.get(FK
 let spot='',checked=false;const NK=FK+'-push',ios=navigator.userAgent.match(/ OS (\d+)_(\d+)/),oldIOS=onIOS&&ios&&+ios[1]+ios[2]/100<16.04;
 const notes=()=>{try{return JSON.parse(store.get(NK))||{}}catch(e){return{}}},setNote=on=>store.set(NK,JSON.stringify(Object.assign(notes(),{[tok]:on})));
 const NOTE={ask:'About one a week. When your phone asks, tap Allow.',
-  add:'In Safari, tap Share '+SHARE+' (on newer iPhones, it’s in the menu by the web address) and choose “Add to Home Screen.” Then open Bloom from there and tap “Turn on.”',
+  add:'In Safari, tap Share '+SHARE+' (on newer iPhones, it’s in the menu by the web address) and choose “Add to Home Screen.” Then open Knit Together from there and tap “Turn on.”',
   again:'This icon can’t get notes yet. Remove it from your Home Screen, open the link you were sent, and add it again. If that doesn’t help, your phone may need an update.'};
 function noteState(){if(!V||!V.n||oldIOS)return '';if(onIOS&&!installed)return 'add';if(!pushOK())return onIOS?'again':'';const p=Notification.permission;return p==='denied'?tok in notes()?'blocked':'':p==='granted'&&notes()[tok]?'on':'ask'}
 // One card at the top until it's answered, then one quiet line at the bottom. After a tap, the answer appears where the tap was.
@@ -34,7 +34,7 @@ async function turnOn(){
     if(ok==='granted'){
       const r=await reg();await timed(navigator.serviceWorker.ready,15000);const k=await timed(fetch(API+'/k'),15000);if(!k.ok)throw k.status;
       const st=await putNote(await subscribePush(r,(await k.json()).key));
-      if(st===403||st===404){load();return} // removed while the page was open
+      if(st===403||st===404){load();return} // paused or removed while the page was open
       if(st===409)say='This link already sends notes to four phones. Ask for a link of your own.';else if(st===200){setNote(1);store.set(FK+'-nonote','')}else throw st;
     }
   }catch(e){console.error('Bloom notes',e);say='That didn’t work. Check your connection and try again.'}
@@ -53,7 +53,9 @@ async function checkNote(){if(checked||noteState()!=='on')return;checked=true;
   try{const sub=await (await reg()).pushManager.getSubscription();if(!sub||await putNote(sub)===409){setNote(0);rNote()}}catch(e){}}
 function gift(v){const g=v.g;if(!g)return '';return '<div class="gift"><h2>'+(g.done?'It’s a '+g.sex+'!':'A little game for you')+'</h2><p>'+(g.done?'Now you know our news.':'Help the lamb knit a blanket for baby. It takes about a minute.')+'</p><button class="btn" id="gplay">'+(g.done?'Play it again':'Play')+'</button></div>'}
 function playG(){openReveal({who:'friend',answer:async()=>{const r=await fetch(API+'/v/'+tok+'/answer',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});if(!r.ok)throw new Error(r.status);return (await r.json()).sex}},load)}
-function msg(t,x){app.innerHTML='<div class="intro"><span class="fruit">🌸</span><h1>Bloom</h1><p class="soft" style="margin-top:8px">'+t+'</p></div>'+(x||'')}
+function msg(t,x){app.innerHTML='<div class="intro"><span class="fruit">🐑</span><h1>Knit Together</h1><p class="soft" style="margin-top:8px">'+t+'</p></div>'+(x||'')}
+// The same plain page for every link that isn't in use, whatever the reason, so it gives nothing away. Wording is in src/messages/paused.txt.
+function quiet(){closeReveal();closeLook();view=0;store.set(FK+'-seen','');app.innerHTML='<div class="intro"><h1>'+REST.restTitle+'</h1><p style="margin-top:12px">'+REST.restBody+'</p><p class="soft small" style="margin-top:28px">'+REST.restLink+'</p></div>'}
 function extra(v){
   let h='';const cl=id=>(v.clinics||[]).find(x=>x.id===+id),pv=id=>(v.team||[]).find(x=>x.id===+id),dn=a=>Math.round((parse(a.d)-today())/DAY);
   if(v.appts){const up=v.appts.filter(a=>a.d&&dn(a)>=0).sort((x,y)=>(x.d+x.t).localeCompare(y.d+y.t));
@@ -62,20 +64,26 @@ function extra(v){
   if(v.clinics&&v.clinics.length)h+='<div class="ph"><h2 class="sec">Clinics</h2></div>'+v.clinics.map(c=>`<div class="ai fv"><div class="pn">${PIN}</div><div class="ac"><b>${esc(c.name)}</b>${c.addr?`<span class="soft small">${esc(c.addr)}</span>`:''}<div class="acts" style="display:flex">${maps(c)}</div></div></div>`).join('');
   return h}
 function render(v){
-  V=v;due=parse(v.due);
-  const left=Math.round((due-today())/DAY),g=Math.max(0,280-left),wk=Math.min(40,Math.floor(g/7)),dd=g%7,RF=v.role==='Grandparent'?RFG:RFF;
+  V=v;if(v.rest){quiet();return}
+  due=parse(v.due);
+  const left=Math.round((due-today())/DAY);if(left<=-14){quiet();return}
+  const g=Math.max(0,280-left),wk=Math.min(40,Math.floor(g/7)),dd=g%7,RF=v.role==='Grandparent'?RFG:RFF;
   if(!view)view=Math.max(2,wk);
-  app.innerHTML='<h1 class="gr">Hello, '+esc(v.name)+' 💛</h1><div id="gift">'+gift(v)+installBanner()+'</div>'+HERO+'<div class="card dev"><div class="bb" id="baby"></div><div><h2>What’s happening</h2><p id="dev"></p></div></div><div class="card mom"><div class="rw" style="border:0;margin:0;padding:0"><small>A quiet word for you</small><p class="refl" id="refl"></p></div></div>'+extra(v)+'<div id="noteb"></div><footer>Shared with you by the baby’s parents. Bloom is a family keepsake, not medical advice.</footer>';
+  app.innerHTML='<div id="gift">'+gift(v)+installBanner()+'</div>'+HERO+'<div id="fresh"></div><div class="card dev"><button class="bb tap" id="baby" aria-label="Look closer at baby"></button><div><h2>What’s happening</h2><p id="dev"></p></div></div><div class="card mom"><div class="rw" style="border:0;margin:0;padding:0"><small>A quiet word for you</small><p class="refl" id="refl"></p></div></div>'+extra(v)+'<div id="noteb"></div><footer>Shared with you by the baby’s parents. Knit Together is a family keepsake, not medical advice.</footer>';
   if($('#gplay'))$('#gplay').onclick=playG;
   if($('#instx'))$('#instx').onclick=()=>{store.set(FK+'-nobanner','1');$('#inst').remove()};
+  $('#hi').textContent='Hello, '+v.name+' 💛';
   @@JOURNEY@@
   upd();rNote();checkNote();
 }
 async function load(){
-  try{const r=await fetch(API+'/v/'+tok);
-    if(r.status===404){store.set(FK+'-tok','');store.set(FK+'-cache','');tok='';msg('This invite link isn’t active anymore. Please ask the baby’s parents for a new one.');return}
-    if(!r.ok)throw 0;const v=await r.json();store.set(FK+'-cache',JSON.stringify(v));render(v)}
-  catch(e){let c=null;try{c=JSON.parse(store.get(FK+'-cache')||'null')}catch(x){}if(c)render(c);else msg('We couldn’t load this right now. Check your connection and try again.')}
+  // Nothing is kept to show later: a saved week could be one the parents have since paused. Older versions saved one, so clear it.
+  store.set(FK+'-cache','');spot='';hold(true);
+  try{const r=await timed(fetch(API+'/v/'+tok),8000);
+    if(r.status===404){store.set(FK+'-tok','');tok='';quiet()}
+    else{if(!r.ok)throw 0;render(await r.json())}}
+  catch(e){closeReveal();app.innerHTML='<div class="intro"><p>'+REST.noSignal+'</p></div>'}
+  hold(false);
 }
 const parseTok=t=>{t=String(t).trim();const m=t.match(/[?&]t=([\w-]+)/);return m?m[1]:t.split('#').pop()};
 function ask(){msg('Copy the invite link you were sent, then paste it here to open the baby’s page.','<div class="card" style="margin-top:20px"><input type="text" id="pl" placeholder="Paste your invite link" autocapitalize="off" autocorrect="off"><div class="arow"><button class="btn" id="pgo">Open</button></div><button class="btn alt" id="ppb" style="width:100%;margin-top:10px">Paste from clipboard</button></div>');
@@ -83,5 +91,5 @@ function ask(){msg('Copy the invite link you were sent, then paste it here to op
   $('#pgo').onclick=()=>{const t=parseTok($('#pl').value);if(t.length<16){$('#pl').focus();return}tok=t;store.set(FK+'-tok',t);try{history.replaceState(null,'',location.pathname+'?t='+t)}catch(e){}load()}}
 const qs=new URLSearchParams(location.search),hsh=(location.hash||'').slice(1),found=qs.get('t')||(hsh.length>=16?hsh:'');
 if(found.length>=16){tok=found;store.set(FK+'-tok',found);try{history.replaceState(null,'',location.pathname+'?t='+found)}catch(e){}}else tok=store.get(FK+'-tok')||'';
-if(!API)msg('This page isn’t connected yet. Please ask the baby’s parents.');else if(!tok)ask();else load();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok&&API&&V)load()});
+if(!API)msg('This page isn’t connected yet. Please try again later.');else if(!tok)ask();else load();
+document.addEventListener('visibilitychange',()=>{if(!tok||!API)return;if(document.hidden)hold(true);else load()});window.addEventListener('online',()=>{if(tok&&API)load()});
